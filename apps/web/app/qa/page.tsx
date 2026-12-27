@@ -7,6 +7,7 @@ import { useSelector } from "react-redux";
 import { Col, Row } from "react-bootstrap";
 
 import { RootState } from "@/app/store";
+import { useSignInRedirect } from "@/app/auth/useSignInRedirect";
 
 import { Post } from "./types";
 import { ComposeState, INITIAL_COMPOSE_STATE } from "./constants";
@@ -53,13 +54,13 @@ function QAPageInner() {
     earlier: true,
   });
 
-  useEffect(() => {
-    if ( session.status === "unauthenticated" ) {
-      const query = searchParams.toString();
-      const nextHref = query ? `/qa?${query}` : "/qa";
-      router.replace(`/auth/login?next=${encodeURIComponent(nextHref)}`);
-    }
-  }, [session.status, router, searchParams]);
+  const canRead =
+    session.status === "authenticated" || session.status === "guest";
+  const currentQaHref = searchParams.toString()
+    ? `/qa?${searchParams.toString()}`
+    : "/qa";
+  const signInHref = `/auth/login?next=${encodeURIComponent(currentQaHref)}`;
+  useSignInRedirect(canRead, signInHref);
 
   useEffect(() => {
     setSearch(searchParam);
@@ -109,8 +110,6 @@ function QAPageInner() {
 
   // Both reads are shared: the topic filter reads the same folder query, so the
   // page renders one request per resource instead of one per consumer.
-  const canRead =
-    session.status === "authenticated" || session.status === "guest";
   const foldersQuery = useFolders(canRead);
   const postsQuery = usePosts(canRead);
 
@@ -159,10 +158,6 @@ function QAPageInner() {
 
   const hasPosts = filteredPosts.length > 0;
   const showFeed = !composeParam && !postIdParam;
-  const currentQaHref = searchParams.toString()
-    ? `/qa?${searchParams.toString()}`
-    : "/qa";
-  const signInHref = `/auth/login?next=${encodeURIComponent(currentQaHref)}`;
 
   const handleClosePost = () => {
     router.push("/qa");
@@ -221,7 +216,7 @@ function QAPageInner() {
     return (
       <PageLoadingState
         message={
-          session.status === "loading" ? "Loading questions..." : "Redirecting to login..."
+          session.status === "loading" ? "Loading questions..." : "Redirecting…"
         }
       />
     );

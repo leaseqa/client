@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 
 import ToastNotification, { ToastData } from "@/components/ui/ToastNotification";
 import PageLoadingState from "@/components/ui/PageLoadingState";
 import { apiErrorMessage } from "@/app/lib/api/client";
 import { RootState } from "@/app/store";
+import { useSignInRedirect } from "@/app/auth/useSignInRedirect";
 import { AnswerDraft } from "./types";
 import {
   applyAnswerEvent,
@@ -44,7 +44,6 @@ type PendingFollowUp = {
 };
 
 export default function AIReviewPage() {
-  const router = useRouter();
   const session = useSelector(
     (currentState: RootState) => currentState.session,
   );
@@ -99,11 +98,7 @@ export default function AIReviewPage() {
     sessions.find((item) => item._id === resolvedId) ||
     null;
 
-  useEffect(() => {
-    if ( session.status === "unauthenticated" ) {
-      router.replace("/auth/login?next=%2Fai-review");
-    }
-  }, [session.status, router]);
+  useSignInRedirect(hasAccess, "/auth/login?next=%2Fai-review");
 
   const displayedSource = useMemo(
     () =>
@@ -241,7 +236,7 @@ export default function AIReviewPage() {
       <PageLoadingState
         message={
           session.status === "unauthenticated"
-            ? "Redirecting to login..."
+            ? "Redirecting…"
             : "Loading reviews..."
         }
       />

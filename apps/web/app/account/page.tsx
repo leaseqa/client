@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState, setSession, signOut } from "@/app/store";
+import { useSignInRedirect } from "@/app/auth/useSignInRedirect";
 import { Col, Form, Row } from "react-bootstrap";
 import PageLoadingState from "@/components/ui/PageLoadingState";
 import { apiErrorMessage } from "@/app/lib/api/client";
@@ -60,19 +61,10 @@ export default function AccountPage() {
     void loadActivity();
   }, [loadActivity]);
 
-  // Without an account there is no profile, password or history to show, so
-  // arriving here without one leads to sign in. Signing out is not an arrival:
-  // it goes home, and once this page has had an account it must not race that.
-  // No `next`: signing in lands here anyway, and a guest who goes on as a guest
+  // Without an account there is no profile, password or history to show. No
+  // `next`: signing in lands here anyway, and a guest who goes on as a guest
   // must not be sent back to a page that sends them to sign in.
-  const hadAccount = useRef(false);
-  useEffect(() => {
-    if ( isAuthenticated ) {
-      hadAccount.current = true;
-    } else if ( session.status !== "loading" && !hadAccount.current ) {
-      router.replace("/auth/login");
-    }
-  }, [isAuthenticated, session.status, router]);
+  useSignInRedirect(isAuthenticated, "/auth/login");
 
   const handleLogout = async () => {
     try {
