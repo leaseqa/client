@@ -30,7 +30,7 @@ is reachable — otherwise they fail on `POST /api/rag/sessions` rather than on
 anything the release changed. The streamed answer UI is covered either way:
 `ai-review-streaming.spec.ts` answers the RAG API itself.
 
-Expected: **58 passed, 2 skipped**. Record it here if that count changes.
+Expected: **60 passed, 2 skipped**. Record it here if that count changes.
 
 If Playwright reports missing browsers, install them once:
 

@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { FileText, Upload } from "lucide-react";
-import { useDropzone } from "react-dropzone";
+import { ErrorCode, type FileRejection, useDropzone } from "react-dropzone";
 
 type AceternityFileUploadProps = {
   name: string;
@@ -13,11 +13,7 @@ type AceternityFileUploadProps = {
   onFilesChangeAction?: (files: File[]) => void;
 };
 
-function toInputAcceptMap(accept?: string) {
-  if ( !accept ) {
-    return undefined;
-  }
-
+function toInputAcceptMap(accept: string) {
   return accept.split(",").reduce<Record<string, string[]>>((result, type) => {
     const trimmed = type.trim();
     if ( !trimmed ) {
@@ -27,7 +23,9 @@ function toInputAcceptMap(accept?: string) {
       result["application/vnd.openxmlformats-officedocument.wordprocessingml.document"] = [trimmed];
       return result;
     }
-    result[trimmed] = [];
+    // By extension too, as the server reads it: some systems give a PDF a type
+    // of their own.
+    result[trimmed] = trimmed === "application/pdf" ? [".pdf"] : [];
     return result;
   }, {});
 }
@@ -38,32 +36,35 @@ export default function AceternityFileUpload({
                                                maxSizeMb = 8,
                                                onFilesChangeAction,
                                              }: AceternityFileUploadProps) {
-  const [files, setFiles] = useState<File[]>([]);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [activeFile, setActiveFile] = useState<File | null>(null);
+  const [refusal, setRefusal] = useState("");
   const acceptMap = useMemo(() => toInputAcceptMap(accept), [accept]);
-  const formats =
-    accept.replace(/\s+/g, "") === "application/pdf" ? "PDF" : "PDF or Word";
+  const pdfOnly = accept.replace(/\s+/g, "") === "application/pdf";
 
-  const syncFiles = (nextFiles: File[]) => {
-    setFiles(nextFiles);
-    onFilesChangeAction?.(nextFiles);
+  const describeRefusal = ({ file, errors }: FileRejection) =>
+    errors.some(({ code }) => code === ErrorCode.FileInvalidType)
+      ? `${file.name} is not a ${pdfOnly ? "PDF" : "PDF or .docx"} file.`
+      : `${file.name} is larger than ${maxSizeMb} MB.`;
 
-    if ( !inputRef.current ) {
-      return;
+  // A refused file changes nothing but the message: the one already chosen
+  // stays chosen.
+  const handleFiles = (accepted: File[], refused: FileRejection[]) => {
+    if ( accepted.length + refused.length > 1 ) {
+      setRefusal("Add one file at a time.");
+    } else if ( refused.length > 0 ) {
+      setRefusal(describeRefusal(refused[0]));
+    } else if ( accepted.length > 0 ) {
+      setRefusal("");
+      setActiveFile(accepted[0]);
+      onFilesChangeAction?.(accepted);
     }
-
-    const dataTransfer = new DataTransfer();
-    nextFiles.forEach((file) => dataTransfer.items.add(file));
-    inputRef.current.files = dataTransfer.files;
   };
 
-  const handleFiles = (nextFiles: File[]) => {
-    syncFiles(nextFiles.slice(0, 1));
-  };
-
-  const { getRootProps, isDragActive } = useDropzone({
+  // The dialog goes through the same check as a drop: its filter is only a
+  // suggestion, and "All files" gets past it.
+  const { getRootProps, getInputProps, open, isDragActive } = useDropzone({
     accept: acceptMap,
-    maxFiles: 1,
+    multiple: false,
     maxSize: maxSizeMb * 1024 * 1024,
     noClick: true,
     // The button inside is the keyboard's way in; the drop area around it was
@@ -72,25 +73,16 @@ export default function AceternityFileUpload({
     onDrop: handleFiles,
   });
 
-  const activeFile = files[0];
-
   return (
     <div className="acet-file-upload" {...getRootProps()}>
-      <input
-        ref={inputRef}
-        type="file"
-        name={name}
-        accept={accept}
-        className="d-none"
-        onChange={(event) => handleFiles(Array.from(event.target.files || []))}
-      />
+      <input {...getInputProps({ name, className: "d-none" })}/>
 
       <motion.button
         type="button"
         whileHover={{ y: -1 }}
         whileTap={{ scale: 0.995 }}
         className={`acet-file-upload-surface ${isDragActive ? "is-active" : ""}`}
-        onClick={() => inputRef.current?.click()}
+        onClick={open}
       >
         {/* One slot: what it takes, then the file it was given. */}
         <span className="acet-file-upload-icon">
@@ -106,10 +98,12 @@ export default function AceternityFileUpload({
         ) : (
           <span className="acet-file-upload-title">
             <span className="visually-hidden">Choose a lease file:</span>{" "}
-            {formats}, up to {maxSizeMb} MB
+            {pdfOnly ? "PDF" : "PDF or Word"}, up to {maxSizeMb} MB
           </span>
         )}
       </motion.button>
+
+      {refusal && <p className="acet-file-upload-error" role="alert">{refusal}</p>}
     </div>
   );
 }
