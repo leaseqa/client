@@ -59,7 +59,6 @@ export default function ManageSectionsSection(props: ManageSectionsSectionProps)
           <RemoteDataState
             kind="empty"
             title="No sections yet"
-            description="Create one to start grouping questions."
             compact
           />
         )

@@ -2,8 +2,9 @@ import React, { useRef } from "react";
 import { format } from "date-fns";
 import dynamic from "next/dynamic";
 import { Answer, AnswersSectionProps } from "../../types";
+import { countLabel } from "../../utils";
 import { sanitizeServerHtml } from "@/app/lib/safeHtml";
-import { Home, Paperclip, Scale, SquarePen, Trash2 } from "lucide-react";
+import { Paperclip, Scale, SquarePen, Trash2 } from "lucide-react";
 import RemoteDataState from "@/components/ui/RemoteDataState";
 
 const ReactQuill = dynamic(() => import("react-quill-new"), { ssr: false });
@@ -38,17 +39,16 @@ export default function AnswersSection({
 
   return (
     <section className="post-detail-card post-detail-card-secondary qa-v2-panel">
+      {/* The action sits on its section's line, so an empty section needs no
+          "none yet" — except for a guest, who has no action to see. */}
       <div className="post-section-header">
-        <div>
-          <h2 className="post-section-title">Answers</h2>
-        </div>
+        <h2 className="post-section-title">Answers</h2>
+        {!isGuest && !showAnswerBox && (
+          <button className="post-btn primary" onClick={onShowAnswerBox} type="button">
+            Write an answer
+          </button>
+        )}
       </div>
-
-      {!isGuest && !showAnswerBox && (
-        <button className="post-btn primary" onClick={onShowAnswerBox} type="button">
-          Write an answer
-        </button>
-      )}
 
       {!isGuest && showAnswerBox && (
         <div className="post-editor-box">
@@ -72,7 +72,7 @@ export default function AnswersSection({
               type="button"
             >
               <Paperclip size={12}/>
-              {answerFiles.length > 0 ? ` ${answerFiles.length} files` : " Attach"}
+              {answerFiles.length > 0 ? countLabel(answerFiles.length, "file") : "Attach"}
             </button>
             <button className="post-btn primary" onClick={onSubmitAnswer} type="button">
               Post answer
@@ -85,7 +85,7 @@ export default function AnswersSection({
         </div>
       )}
 
-      {answers.length === 0 && !showAnswerBox && (
+      {answers.length === 0 && isGuest && (
         <RemoteDataState
           kind="empty"
           title="No answers yet"
@@ -101,21 +101,13 @@ export default function AnswersSection({
                                 <span className="post-answer-author">
                                     {ans.author?.username || ans.author?.email || "Unknown"}
                                 </span>
-                <span className="post-answer-type">
-                                    <span className="d-inline-flex align-items-center">
-                                        {ans.answerType === "lawyer_opinion" ? (
-                                          <>
-                                            <Scale size={14} className="me-1"/>
-                                            Lawyer
-                                          </>
-                                        ) : (
-                                          <>
-                                            <Home size={14} className="me-1"/>
-                                            Community
-                                          </>
-                                        )}
-                                    </span>
-                                </span>
+                {/* Every answer here is from the community; a lawyer's is the exception. */}
+                {ans.answerType === "lawyer_opinion" && (
+                  <span className="post-answer-type">
+                    <Scale size={14} aria-hidden="true"/>
+                    Lawyer
+                  </span>
+                )}
                 <span className="post-answer-date">
                                     {ans.createdAt ? format(new Date(ans.createdAt), "MMM d, yyyy") : ""}
                                 </span>

@@ -4,6 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 import PostContent from "../[id]/components/PostContent";
 import AnswersSection from "../[id]/components/AnswersSection";
 import DiscussionsSection from "../[id]/components/DiscussionsSection";
+import type { Answer } from "../types";
 
 vi.mock("next/dynamic", () => ({
   default: () =>
@@ -61,7 +62,7 @@ describe("moderation render smoke", () => {
 
     expect(html).toContain("qa-v2-panel");
     expect(html).toContain("Pinned");
-    expect(html).toContain("Status:");
+    expect(html).toContain('role="radiogroup" aria-label="Status"');
   });
 
   test("AnswersSection keeps answer affordances reachable on the v2 surface", () => {
@@ -204,49 +205,128 @@ describe("question thread details", () => {
     expect(html).not.toContain("HIGH");
   });
 
+  test("tells a reader a question is resolved, and says nothing while it is open", () => {
+    const resolved = renderPostContent({ canEdit: false, resolvedStatus: "resolved" });
+    expect(resolved).toContain("Resolved");
+
+    const open = renderPostContent({ canEdit: false, resolvedStatus: "open" });
+    expect(open).not.toMatch(/>\s*Open\s*</);
+    expect(open).not.toContain("post-detail-footer");
+  });
+
   test("groups the status radios so the keyboard can move between them", () => {
     const html = renderPostContent();
     expect(html.match(/name="post-status"/g)).toHaveLength(2);
   });
 
   test("gives the answer edit and delete buttons a name", () => {
-    const noop = () => {
-    };
-    const html = renderToStaticMarkup(
-      <AnswersSection
-        answers={[{
-          _id: "a1",
-          postId: "p1",
-          authorId: "u1",
-          answerType: "community_answer",
-          content: "<p>Call 311.</p>",
-          createdAt: "2026-03-12T12:00:00.000Z",
-          author: { username: "sam" },
-        }]}
-        currentUserId="u1"
-        currentRole="tenant"
-        isGuest={false}
-        showAnswerBox={false}
-        answerContent=""
-        answerFocused={false}
-        answerFiles={[]}
-        answerEditing={null}
-        answerEditContent=""
-        error=""
-        onShowAnswerBox={noop}
-        onAnswerContentChange={noop}
-        onAnswerFocus={noop}
-        onAnswerFilesChange={noop}
-        onSubmitAnswer={noop}
-        onClearAnswer={noop}
-        onEditAnswer={noop}
-        onEditContentChange={noop}
-        onSaveEdit={noop}
-        onCancelEdit={noop}
-        onDeleteAnswer={noop}
-      />,
-    );
+    const html = renderAnswers({ answers: [ANSWER] });
     expect(html).toContain('aria-label="Edit answer"');
     expect(html).toContain('aria-label="Delete answer"');
+  });
+});
+
+const ANSWER: Answer = {
+  _id: "a1",
+  postId: "p1",
+  authorId: "u1",
+  answerType: "community_answer",
+  content: "<p>Call 311.</p>",
+  createdAt: "2026-03-12T12:00:00.000Z",
+  author: { username: "sam" },
+};
+
+function renderAnswers(overrides: Partial<React.ComponentProps<typeof AnswersSection>> = {}) {
+  const noop = () => {
+  };
+  return renderToStaticMarkup(
+    <AnswersSection
+      answers={[]}
+      currentUserId="u1"
+      currentRole="tenant"
+      isGuest={false}
+      showAnswerBox={false}
+      answerContent=""
+      answerFocused={false}
+      answerFiles={[]}
+      answerEditing={null}
+      answerEditContent=""
+      error=""
+      onShowAnswerBox={noop}
+      onAnswerContentChange={noop}
+      onAnswerFocus={noop}
+      onAnswerFilesChange={noop}
+      onSubmitAnswer={noop}
+      onClearAnswer={noop}
+      onEditAnswer={noop}
+      onEditContentChange={noop}
+      onSaveEdit={noop}
+      onCancelEdit={noop}
+      onDeleteAnswer={noop}
+      {...overrides}
+    />,
+  );
+}
+
+function renderDiscussions(overrides: Partial<React.ComponentProps<typeof DiscussionsSection>> = {}) {
+  const noop = () => {
+  };
+  return renderToStaticMarkup(
+    <DiscussionsSection
+      discussions={[]}
+      currentUserId="u1"
+      currentRole="tenant"
+      isGuest={false}
+      showFollowBox={false}
+      followFocused={false}
+      discussionDrafts={{}}
+      discussionReplying={null}
+      discussionEditing={null}
+      onShowFollowBox={noop}
+      onFollowFocus={noop}
+      onDraftChange={noop}
+      onSubmit={noop}
+      onUpdate={noop}
+      onDelete={noop}
+      onReply={noop}
+      onEdit={noop}
+      onCancelReply={noop}
+      onCancelEdit={noop}
+      onClearFollow={noop}
+      {...overrides}
+    />,
+  );
+}
+
+describe("thread sections with nothing in them", () => {
+  test("a member sees the action, a guest is told there are no answers", () => {
+    const member = renderAnswers();
+    expect(member).toContain("Write an answer");
+    expect(member).not.toContain("No answers yet");
+
+    const guest = renderAnswers({ isGuest: true });
+    expect(guest).toContain("No answers yet");
+    expect(guest).not.toContain("Write an answer");
+  });
+
+  test("a guest gets no follow-up section they can neither read nor use", () => {
+    expect(renderDiscussions({ isGuest: true })).toBe("");
+    expect(renderDiscussions()).toContain("Write follow-up");
+  });
+});
+
+describe("answer labels", () => {
+  test("mark a lawyer's answer and leave the others unmarked", () => {
+    const html = renderAnswers({
+      answers: [ANSWER, { ...ANSWER, _id: "a2", answerType: "lawyer_opinion" }],
+    });
+    expect(html.match(/post-answer-type/g)).toHaveLength(1);
+    expect(html).toContain("Lawyer");
+    expect(html).not.toContain("Community");
+  });
+
+  test("count one attached file as one file", () => {
+    const files = [new File(["x"], "photo.png")];
+    expect(renderAnswers({ showAnswerBox: true, answerFiles: files })).toContain("1 file<");
   });
 });

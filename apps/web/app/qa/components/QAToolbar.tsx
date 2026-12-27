@@ -46,7 +46,7 @@ export default function QAToolbar({
           <input
             id="qa-community-search"
             type="text"
-            placeholder="Search by lease issue or topic"
+            placeholder="Search"
             value={search}
             onChange={(e) => handleChange(e.target.value)}
             onKeyDown={handleKeyDown}

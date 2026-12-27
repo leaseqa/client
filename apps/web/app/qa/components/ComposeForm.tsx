@@ -5,15 +5,17 @@ import dynamic from "next/dynamic";
 
 import { ComposeState } from "../constants";
 import { Folder } from "../types";
-import { countLabel } from "../utils";
-import { Paperclip, Scale, X } from "lucide-react";
+import { X } from "lucide-react";
 
 const ReactQuill = dynamic(() => import("react-quill-new"), { ssr: false });
+
+const TITLE_MAX = 100;
+// The count says nothing until the limit is close enough to matter.
+const TITLE_COUNT_FROM = 80;
 
 type ComposeFormProps = {
   composeState: ComposeState;
   folders: Folder[];
-  prefillSource?: string;
   posting: boolean;
   postError: string;
   onUpdateAction: (updates: Partial<ComposeState>) => void;
@@ -24,15 +26,12 @@ type ComposeFormProps = {
 export default function ComposeForm({
                                       composeState,
                                       folders,
-                                      prefillSource,
                                       posting,
                                       postError,
                                       onUpdateAction,
                                       onSubmitAction,
                                       onCancelAction,
                                     }: ComposeFormProps) {
-  const isAiReviewDraft = prefillSource === "ai-review";
-
   const handleAddFolder = (value: string) => {
     if ( !value || composeState.folders.includes(value) ) {
       return;
@@ -55,25 +54,18 @@ export default function ComposeForm({
   };
 
   return (
-    <div className={`compose-form ${isAiReviewDraft ? "compose-form-draft" : ""}`}>
-      {isAiReviewDraft && (
-        <div className="compose-form-banner">
-          <Scale size={16}/>
-          <span>Your review summary, sections, and urgency are already filled in.</span>
-        </div>
-      )}
-
+    <div className="compose-form">
       <div className="compose-form-layout">
-        <div className="compose-form-main">
+        <div className="compose-form-pair">
           <div className="compose-form-group">
-            <label className="compose-form-label" htmlFor="compose-sections">Sections</label>
+            <label className="compose-form-label" htmlFor="compose-topics">Topics</label>
             <select
-              id="compose-sections"
+              id="compose-topics"
               className="compose-form-select"
               value=""
               onChange={(event) => handleAddFolder(event.target.value)}
             >
-              <option value="">Select section...</option>
+              <option value="">Choose…</option>
               {folders.map((folder) => (
                 <option key={folder.name} value={folder.name}>
                   {folder.displayName}
@@ -84,112 +76,84 @@ export default function ComposeForm({
               <div className="compose-form-tags">
                 {composeState.folders.map((folder) => (
                   <span key={folder} className="compose-form-tag">
-                                        {getFolderLabel(folder)}
+                    {getFolderLabel(folder)}
                     <button
                       type="button"
                       aria-label={`Remove ${getFolderLabel(folder)}`}
                       onClick={() => handleRemoveFolder(folder)}
                     >
-                                            <X size={10}/>
-                                        </button>
-                                    </span>
+                      <X size={10}/>
+                    </button>
+                  </span>
                 ))}
               </div>
             )}
           </div>
 
-          <div className="compose-form-group">
-            <label className="compose-form-label" htmlFor="compose-title">
-              Title
-              <span className="compose-form-count">{composeState.summary.length}/100</span>
-            </label>
-            <input
-              id="compose-title"
-              type="text"
-              className="compose-form-input"
-              placeholder='Short question, for example: "Is this deposit clause normal?"'
-              value={composeState.summary}
-              onChange={(event) => onUpdateAction({ summary: event.target.value.slice(0, 100) })}
-              maxLength={100}
-            />
-          </div>
-
-          <div className="compose-form-group">
-            <label className="compose-form-label">Details</label>
-            <div className="compose-form-editor">
-              <ReactQuill
-                theme="snow"
-                value={composeState.details}
-                onChange={(value) => onUpdateAction({ details: value })}
-              />
+          <div className="compose-form-group" role="radiogroup" aria-labelledby="compose-urgency">
+            <span id="compose-urgency" className="compose-form-label">Urgency</span>
+            <div className="compose-form-options">
+              {(["low", "medium", "high"] as const).map((level) => (
+                <label key={level} className={`compose-form-radio urgency-${level}`}>
+                  <input
+                    type="radio"
+                    name="urgency"
+                    checked={composeState.urgency === level}
+                    onChange={() => onUpdateAction({ urgency: level })}
+                  />
+                  <span>{level.charAt(0).toUpperCase() + level.slice(1)}</span>
+                </label>
+              ))}
             </div>
           </div>
-
-          <div className="compose-form-group">
-            <label className="compose-form-label" htmlFor="compose-attachments">
-              <Paperclip size={12}/>
-              <span>Attachments</span>
-            </label>
-            <input
-              id="compose-attachments"
-              type="file"
-              className="compose-form-file"
-              multiple
-              onChange={handleFileChange}
-            />
-            {composeState.files.length > 0 && (
-              <div className="compose-form-file-count">
-                {countLabel(composeState.files.length, "file")} selected
-              </div>
-            )}
-          </div>
-
-          {postError && (
-            <div className="compose-form-error">{postError}</div>
-          )}
         </div>
 
-        <aside className="compose-form-sidebar">
-          <div className="compose-form-meta-card">
-            <div className="compose-form-meta-title">Options</div>
+        <div className="compose-form-group">
+          <label className="compose-form-label" htmlFor="compose-title">
+            Title
+            {composeState.summary.length >= TITLE_COUNT_FROM && (
+              <span className="compose-form-count">
+                {composeState.summary.length}/{TITLE_MAX}
+              </span>
+            )}
+          </label>
+          <input
+            id="compose-title"
+            type="text"
+            className="compose-form-input"
+            placeholder="Is this deposit clause normal?"
+            value={composeState.summary}
+            onChange={(event) => onUpdateAction({ summary: event.target.value.slice(0, TITLE_MAX) })}
+            maxLength={TITLE_MAX}
+          />
+        </div>
 
-            <div className="compose-form-row">
-              <span className="compose-form-label">Urgency</span>
-              <div className="compose-form-options">
-                {(["low", "medium", "high"] as const).map((level) => (
-                  <label key={level} className={`compose-form-radio urgency-${level}`}>
-                    <input
-                      type="radio"
-                      name="urgency"
-                      checked={composeState.urgency === level}
-                      onChange={() => onUpdateAction({ urgency: level })}
-                    />
-                    <span>{level.charAt(0).toUpperCase() + level.slice(1)}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div className="compose-form-row">
-              <span className="compose-form-label">Identity</span>
-              <label className="compose-form-checkbox">
-                <input
-                  type="checkbox"
-                  checked={composeState.isAnonymous}
-                  onChange={(event) => onUpdateAction({ isAnonymous: event.target.checked })}
-                />
-                <span>Post anonymously</span>
-              </label>
-            </div>
+        <div className="compose-form-group">
+          <label className="compose-form-label">Details</label>
+          <div className="compose-form-editor">
+            <ReactQuill
+              theme="snow"
+              placeholder="Include the clause and any dates"
+              value={composeState.details}
+              onChange={(value) => onUpdateAction({ details: value })}
+            />
           </div>
+        </div>
 
-          <div className="compose-form-meta-card">
-            <div className="compose-form-meta-title">Who replies here</div>
-            <p className="compose-form-hint mb-0">
-              Anyone can answer. Lawyers’ answers are marked <Scale size={14} className="d-inline"/>.
-            </p>
-          </div>
-        </aside>
+        <div className="compose-form-group">
+          <label className="compose-form-label" htmlFor="compose-attachments">Attachments</label>
+          <input
+            id="compose-attachments"
+            type="file"
+            className="compose-form-file"
+            multiple
+            onChange={handleFileChange}
+          />
+        </div>
+
+        {postError && (
+          <div className="compose-form-error">{postError}</div>
+        )}
       </div>
 
       <div className="compose-form-footer">
@@ -201,6 +165,14 @@ export default function ComposeForm({
         >
           Cancel
         </button>
+        <label className="compose-form-checkbox">
+          <input
+            type="checkbox"
+            checked={composeState.isAnonymous}
+            onChange={(event) => onUpdateAction({ isAnonymous: event.target.checked })}
+          />
+          <span>Post anonymously</span>
+        </label>
         <button
           type="button"
           className="compose-form-btn primary"

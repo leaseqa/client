@@ -45,13 +45,13 @@ export default function EditPostForm({
   return (
     <div className="post-edit-form">
       <div className="post-edit-group post-edit-group-full">
-        <label className="post-edit-label">Title</label>
+        <label className="post-edit-label" htmlFor="post-edit-title">Title</label>
         <input
+          id="post-edit-title"
           type="text"
           className="post-edit-title"
           value={editSummary}
           onChange={(e) => onSummaryChange(e.target.value.slice(0, 100))}
-          placeholder="Post title"
         />
       </div>
 
@@ -73,13 +73,14 @@ export default function EditPostForm({
         </div>
 
         <div className="post-edit-group">
-          <label className="post-edit-label">Folders</label>
+          <label className="post-edit-label" htmlFor="post-edit-topics">Topics</label>
           <select
+            id="post-edit-topics"
             className="post-edit-select"
             value=""
             onChange={(e) => handleFolderAdd(e.target.value)}
           >
-            <option value="">Add folder...</option>
+            <option value="">Add…</option>
             {folders
               .filter(f => !editFolders.includes(f.name))
               .map(f => (

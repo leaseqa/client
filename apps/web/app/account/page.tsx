@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState, setSession, signOut } from "@/app/store";
-import { Col, Form, Row, Stack } from "react-bootstrap";
+import { Col, Form, Row } from "react-bootstrap";
+import PageLoadingState from "@/components/ui/PageLoadingState";
 import { apiErrorMessage } from "@/app/lib/api/client";
 import * as client from "./client";
 import ActivityTimeline from "./components/ActivityTimeline";
@@ -19,7 +20,6 @@ export default function AccountPage() {
   const session = useSelector((state: RootState) => state.session);
   const user = session.user;
   const isAuthenticated = session.status === "authenticated" && !!user;
-  const isGuest = session.status === "guest";
 
   const [editMode, setEditMode] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -60,6 +60,20 @@ export default function AccountPage() {
     void loadActivity();
   }, [loadActivity]);
 
+  // Without an account there is no profile, password or history to show, so
+  // arriving here without one leads to sign in. Signing out is not an arrival:
+  // it goes home, and once this page has had an account it must not race that.
+  // No `next`: signing in lands here anyway, and a guest who goes on as a guest
+  // must not be sent back to a page that sends them to sign in.
+  const hadAccount = useRef(false);
+  useEffect(() => {
+    if ( isAuthenticated ) {
+      hadAccount.current = true;
+    } else if ( session.status !== "loading" && !hadAccount.current ) {
+      router.replace("/auth/login");
+    }
+  }, [isAuthenticated, session.status, router]);
+
   const handleLogout = async () => {
     try {
       await client.logout();
@@ -90,170 +104,98 @@ export default function AccountPage() {
     setEditMode(false);
   };
 
+  if ( !isAuthenticated ) {
+    return (
+      <PageLoadingState
+        message={session.status === "loading" ? "Loading account…" : "Redirecting…"}
+      />
+    );
+  }
+
   return (
     <div className="account-page">
-      <section className="page-header-section">
-        <div className="account-header-row">
-          <div className="account-identity">
-            <div className="account-avatar" aria-hidden="true">
-              {initialsFor(user?.name)}
-            </div>
-            <div>
-              <h1 className="qa-page-title">{user?.name || "Guest user"}</h1>
-              <p className="qa-page-sub">{user?.email || "Not signed in"}</p>
-              {user && (
-                <div className="account-badges">
-                  <span className="info-role-pill text-capitalize">{user.role}</span>
-                  {isGuest && <span className="info-role-pill">Read-only</span>}
-                </div>
-              )}
-            </div>
+      {/* The masthead is the profile: the name is edited where it is shown. */}
+      <section className="page-header-section account-header-row">
+        <div className="account-identity">
+          <div className="account-avatar" aria-hidden="true">
+            {initialsFor(user.name)}
           </div>
-          {isAuthenticated && (
-            // While the profile form is open, Save is the one primary action.
-            <Link href="/ai-review" className={editMode ? "btn-warm-outline" : "btn-warm-primary"}>
-              Review my lease
-            </Link>
+          <div className="account-identity-copy">
+            <h1 className="qa-page-title">
+              {editMode ? (
+                <Form.Control
+                  aria-label="Name"
+                  className="account-name-input"
+                  value={profileForm.name}
+                  onChange={(e) => setProfileForm({ name: e.target.value })}
+                  disabled={saving}
+                />
+              ) : (
+                user.name
+              )}
+            </h1>
+            <p className="qa-page-sub">{user.email}</p>
+            {/* Tenant is what everyone is by default; only the others say something. */}
+            {user.role !== "tenant" && (
+              <span className="info-role-pill">{user.role}</span>
+            )}
+            {error && <p className="account-error" role="alert">{error}</p>}
+          </div>
+        </div>
+        <div className="account-header-actions">
+          {editMode ? (
+            <>
+              <button
+                className="btn-warm-primary"
+                disabled={saving}
+                onClick={handleSaveProfile}
+              >
+                {saving ? "Saving…" : "Save changes"}
+              </button>
+              <button
+                className="btn-warm-outline"
+                disabled={saving}
+                onClick={handleCancelEdit}
+              >
+                Cancel
+              </button>
+            </>
+          ) : (
+            <>
+              <Link href="/ai-review" className="btn-warm-primary">
+                Review my lease
+              </Link>
+              <button
+                className="btn-warm-outline"
+                onClick={() => {
+                  setError("");
+                  setEditMode(true);
+                }}
+              >
+                Edit profile
+              </button>
+              <button className="btn-warm-highlight" onClick={handleLogout}>
+                Sign out
+              </button>
+            </>
           )}
         </div>
       </section>
 
-      <Row className="g-5">
-        <Col lg={6}>
-          <Stack gap={5}>
-            <section className="account-card" aria-labelledby="account-profile-title">
-              {isAuthenticated || isGuest ? (
-                <div>
-                  <div className="account-card-head">
-                    <h2 id="account-profile-title" className="account-card-title">Profile</h2>
-                    {isGuest && <p className="account-card-sub">Browsing as guest</p>}
-                  </div>
-
-                  <Stack gap={0} className="account-fields">
-                    <div className="account-field">
-                      <div className="account-field-label">Name</div>
-                      {editMode ? (
-                        <Form.Control
-                          aria-label="Name"
-                          value={profileForm.name}
-                          onChange={(e) =>
-                            setProfileForm((prev) => ({
-                              ...prev,
-                              name: e.target.value,
-                            }))
-                          }
-                          disabled={saving}
-                        />
-                      ) : (
-                        <div className="account-field-value">{user?.name}</div>
-                      )}
-                    </div>
-
-                    <div className="account-field">
-                      <div className="account-field-label">Email</div>
-                      <div className="account-field-value">{user?.email}</div>
-                    </div>
-
-                    <div className="account-field">
-                      <div className="account-field-label">Role</div>
-                      <div className="account-field-value text-capitalize">
-                        {user?.role || "tenant"}
-                      </div>
-                    </div>
-                  </Stack>
-
-                  {error && <p className="account-error">{error}</p>}
-
-                  {isGuest ? (
-                    <div className="account-actions account-actions-stacked">
-                      <p className="account-card-sub">
-                        Sign in to edit your profile, post questions, and access
-                        lease review.
-                      </p>
-                      <Link href="/auth/login" className="btn-warm-primary">
-                        Sign in for full access
-                      </Link>
-                    </div>
-                  ) : (
-                    <div className="account-actions">
-                      {!editMode ? (
-                        <>
-                          <button
-                            className="btn-warm-outline"
-                            onClick={() => {
-                              setError("");
-                              setEditMode(true);
-                            }}
-                          >
-                            Edit profile
-                          </button>
-                          <button
-                            className="btn-warm-highlight"
-                            onClick={handleLogout}
-                          >
-                            Sign out
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            className="btn-warm-primary"
-                            disabled={saving}
-                            onClick={handleSaveProfile}
-                          >
-                            {saving ? "Saving…" : "Save changes"}
-                          </button>
-                          <button
-                            className="btn-warm-outline"
-                            disabled={saving}
-                            onClick={handleCancelEdit}
-                          >
-                            Cancel
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div>
-                  <div className="account-card-head">
-                    <h2 id="account-profile-title" className="account-card-title">Sign in</h2>
-                    <p className="account-card-sub">
-                      Lease review, posting questions, and attorney replies
-                      require sign-in.
-                    </p>
-                  </div>
-
-                  <div className="account-actions account-actions-stacked">
-                    <Link href="/auth/login" className="btn-warm-primary">
-                      Sign in
-                    </Link>
-                    <Link href="/auth/register" className="btn-warm-outline">
-                      Create account
-                    </Link>
-                  </div>
-                </div>
-              )}
-            </section>
-
-            {isAuthenticated && user && <PasswordCard hasPassword={user.hasPassword}/>}
-          </Stack>
+      <Row className="gy-5 gx-lg-5">
+        <Col lg={7}>
+          <ActivityTimeline
+            items={activityItems}
+            loading={activityLoading}
+            error={activityError}
+            onRetry={() => {
+              void loadActivity();
+            }}
+          />
         </Col>
-
-        {(isAuthenticated || isGuest) && (
-          <Col lg={6}>
-            <ActivityTimeline
-              items={activityItems}
-              loading={activityLoading}
-              error={activityError}
-              isGuest={isGuest}
-              onRetry={() => {
-                void loadActivity();
-              }}
-            />
-          </Col>
-        )}
+        <Col lg={5}>
+          <PasswordCard hasPassword={user.hasPassword}/>
+        </Col>
       </Row>
     </div>
   );

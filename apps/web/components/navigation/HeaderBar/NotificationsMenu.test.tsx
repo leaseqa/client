@@ -196,6 +196,15 @@ describe("NotificationsMenu states", () => {
     expect(screen.queryByText("No new notifications")).toBeNull();
   });
 
+  test("retries a failed load from inside the menu", () => {
+    const { onOpen } = renderMenu({ error: "Could not load notifications." });
+    openMenu();
+    const loadsBefore = onOpen.mock.calls.length;
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onOpen).toHaveBeenCalledTimes(loadsBefore + 1);
+  });
+
   test("keeps the neutral empty state copy", () => {
     renderMenu({ items: [] });
     openMenu();

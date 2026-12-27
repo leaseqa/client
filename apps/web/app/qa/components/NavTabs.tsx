@@ -8,7 +8,13 @@ import { RootState } from "@/app/store";
 const TABS = [
   { key: "qa", label: "Q&A", path: "/qa" },
   { key: "resources", label: "Resources", path: "/qa/resources" },
+];
+
+// Both answer only to an admin, so nobody else is shown a tab that opens on
+// "Admins only".
+const ADMIN_TABS = [
   { key: "stats", label: "Stats", path: "/qa/stats" },
+  { key: "manage", label: "Manage", path: "/qa/manage" },
 ];
 
 export default function NavTabs() {
@@ -16,9 +22,7 @@ export default function NavTabs() {
   const session = useSelector((state: RootState) => state.session);
   const isAdmin = session.user?.role === "admin";
 
-  const allTabs = isAdmin
-    ? [...TABS, { key: "manage", label: "Manage", path: "/qa/manage" }]
-    : TABS;
+  const allTabs = isAdmin ? [...TABS, ...ADMIN_TABS] : TABS;
 
   const getActiveTab = () => {
     if ( pathname?.startsWith("/qa/manage") ) return "manage";

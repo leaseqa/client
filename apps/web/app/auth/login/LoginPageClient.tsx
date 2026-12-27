@@ -120,19 +120,9 @@ export default function LoginPageClient({
             </button>
           </Form>
 
-          <div className="text-center text-secondary small">
-            Don&apos;t have an account?{" "}
-            <Link
-              href="/auth/register"
-              style={{
-                color: "var(--site-accent)",
-                textDecoration: "none",
-                fontWeight: 600,
-              }}
-            >
-              Create account
-            </Link>
-          </div>
+          <Link href="/auth/register" className="auth-switch">
+            Create account
+          </Link>
         </div>
       </div>
     </div>

@@ -16,15 +16,9 @@ type ToastNotificationProps = {
   onClose: () => void;
 };
 
-const config = {
-  success: {
-    icon: <CircleCheck size={20} aria-hidden="true"/>,
-    title: "Success"
-  },
-  error: {
-    icon: <CircleAlert size={20} aria-hidden="true"/>,
-    title: "Error"
-  }
+const ICONS = {
+  success: <CircleCheck size={20} aria-hidden="true"/>,
+  error: <CircleAlert size={20} aria-hidden="true"/>,
 };
 
 export default function ToastNotification({ toast, onClose }: ToastNotificationProps) {
@@ -37,8 +31,6 @@ export default function ToastNotification({ toast, onClose }: ToastNotificationP
 
   if ( !toast.show ) return null;
 
-  const { icon, title } = config[toast.type];
-
   // Announced: an error interrupts, a confirmation waits its turn. The toast
   // used to be silent to screen readers, and its close button had no name.
   return (
@@ -47,11 +39,8 @@ export default function ToastNotification({ toast, onClose }: ToastNotificationP
         className={`toast-panel toast-panel-${toast.type}`}
         role={toast.type === "error" ? "alert" : "status"}
       >
-        <div className="toast-panel-icon">{icon}</div>
-        <div className="toast-panel-copy">
-          <div className="toast-panel-title">{title}</div>
-          <div className="toast-panel-message">{toast.message}</div>
-        </div>
+        <div className="toast-panel-icon">{ICONS[toast.type]}</div>
+        <div className="toast-panel-message">{toast.message}</div>
         <button
           type="button"
           onClick={onClose}

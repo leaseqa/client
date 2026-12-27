@@ -24,5 +24,12 @@ export default function QuestionFeed({ folders, posts }: QuestionFeedProps) {
       return db - da;
     });
 
-  return <FeedSection title="Questions" posts={feedPosts} folders={folders}/>;
+  return (
+    <FeedSection
+      title="Questions"
+      titleHidden={feedPosts.length === posts.length}
+      posts={feedPosts}
+      folders={folders}
+    />
+  );
 }

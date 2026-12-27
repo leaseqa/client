@@ -43,15 +43,6 @@ export default function ProfileMenuItems({
           as="button"
           type="button"
           className="profile-menu-item"
-          onClick={() => navigate("/account")}
-        >
-          View profile
-        </Dropdown.Item>
-        <Dropdown.Divider className="profile-menu-separator"/>
-        <Dropdown.Item
-          as="button"
-          type="button"
-          className="profile-menu-item"
           onClick={() => navigate("/auth/login")}
         >
           Sign in for full access

@@ -8,15 +8,14 @@ import {
   FILE_SUGGESTED_PROMPTS,
   formatAnswerStage,
   formatCompactCitationLabel,
+  formatHistoryLabel,
   formatRoleLabel,
   formatSourceName,
   formatStartButtonLabel,
   getDisplayedSource,
-  getEmptyStateMessage,
   FIRST_ANSWER_FAILED,
   getInlineCitationItems,
   getPendingAnswerView,
-  getResultsPanelState,
   getSessionInputPlan,
   getVisibleMessages,
   hasMissingCitations,
@@ -202,96 +201,11 @@ describe("getDisplayedSource", () => {
     ).toEqual({
       sourceName: "pasted-text",
       sourcePreview: "Pending draft clause",
-      status: "indexing",
     });
   });
 
-  test("reports the pending source as ready once the first answer is past indexing", () => {
-    const pendingDraftSource = {
-      sourceName: "pasted-text",
-      sourcePreview: "Pending draft clause",
-      sourceKind: "text" as const,
-    };
-    const statusAt = (pendingStage: "indexing" | "retrieving" | "generating" | null) =>
-      getDisplayedSource({ activeSession: null, pendingDraftSource, pendingStage })?.status;
-
-    expect(statusAt(null)).toBe("indexing");
-    expect(statusAt("indexing")).toBe("indexing");
-    expect(statusAt("retrieving")).toBe("ready");
-    expect(statusAt("generating")).toBe("ready");
-  });
-});
-
-describe("getResultsPanelState", () => {
-  test("shows a dedicated analyzing state for a new pasted clause draft", () => {
-    expect(
-      getResultsPanelState({
-        activeSession: {
-          _id: "session-2",
-          status: "ready",
-          error: null,
-          sourceKind: "upload",
-          sourceName: "existing.pdf",
-          sourceMimeType: "application/pdf",
-          sourceTextPreview: "Existing PDF preview",
-          sourceCharCount: 128,
-          createdAt: "2026-03-11T00:00:00.000Z",
-          updatedAt: "2026-03-11T00:00:00.000Z",
-          messages: [],
-        },
-        pendingDraftSource: {
-          sourceName: "pasted-text",
-          sourcePreview: "Pending draft clause",
-          sourceKind: "text",
-        },
-      }),
-    ).toEqual({
-      title: "Analyzing new clause",
-      subtitle: "Source: Pasted clause",
-      conversationLabel: "First answer",
-    });
-  });
-
-  test("names an uploaded file as a file while it is analyzed", () => {
-    expect(
-      getResultsPanelState({
-        activeSession: null,
-        pendingDraftSource: {
-          sourceName: "lease-2026.pdf",
-          sourcePreview: "",
-          sourceKind: "upload",
-        },
-      }),
-    ).toEqual({
-      title: "Analyzing new file",
-      subtitle: "Source: lease-2026.pdf",
-      conversationLabel: "First answer",
-    });
-  });
-
-  test("names an open review after its source, with no instruction above it", () => {
-    expect(
-      getResultsPanelState({
-        activeSession: {
-          _id: "session-3",
-          status: "ready",
-          error: null,
-          sourceKind: "text",
-          sourceName: "pasted-text",
-          sourceMimeType: null,
-          sourceTextPreview: "Tenant shall pay two months' rent as a deposit.",
-          sourceCharCount: 46,
-          createdAt: "2026-03-11T00:00:00.000Z",
-          updatedAt: "2026-03-11T00:00:00.000Z",
-          messages: [],
-        },
-        pendingDraftSource: null,
-      }),
-    ).toEqual({
-      title: "Pasted clause",
-      subtitle: "",
-      conversationLabel: "Conversation",
-    });
+  test("has nothing to display before the first source", () => {
+    expect(getDisplayedSource({ activeSession: null, pendingDraftSource: null })).toBeNull();
   });
 });
 
@@ -407,28 +321,6 @@ describe("legacy citation fallback", () => {
         createdAt: "2026-03-11T00:00:00.000Z",
       }),
     ).toBe(true);
-  });
-});
-
-describe("getEmptyStateMessage", () => {
-  test("shows a retry cue when pasted-clause auto-analysis returned no assistant answer", () => {
-    expect(
-      getEmptyStateMessage({
-        activeSession: {
-          _id: "session-3",
-          status: "ready",
-          error: null,
-          sourceKind: "text",
-          sourceName: "pasted-text",
-          sourceMimeType: "text/plain",
-          sourceTextPreview: "Clause preview",
-          sourceCharCount: 20,
-          createdAt: "2026-03-11T00:00:00.000Z",
-          updatedAt: "2026-03-11T00:00:00.000Z",
-          messages: [],
-        },
-      }),
-    ).toBe("The first answer failed. Retry the clause analysis or ask your own question.");
   });
 });
 
@@ -602,25 +494,37 @@ describe("formatStartButtonLabel", () => {
 });
 
 describe("FIRST_ANSWER_FAILED", () => {
-  test("the toast leaves the guidance to the empty review under it", () => {
+  test("says what happened and nothing about what to do", () => {
     expect(FIRST_ANSWER_FAILED).toBe("The first answer failed.");
-    for ( const sourceKind of ["text", "upload"] as const ) {
-      const emptyState = getEmptyStateMessage({
-        activeSession: {
-          _id: "s1",
-          status: "ready",
-          error: null,
-          sourceKind,
-          sourceName: sourceKind === "text" ? "pasted-text" : "lease.pdf",
-          sourceMimeType: null,
-          sourceTextPreview: "",
-          sourceCharCount: 0,
-          messages: [],
-          createdAt: "2026-11-08T00:00:00.000Z",
-          updatedAt: "2026-11-08T00:00:00.000Z",
-        },
-      });
-      expect(emptyState).toMatch(/question/);
-    }
+  });
+});
+
+describe("formatHistoryLabel", () => {
+  const review = {
+    _id: "s1",
+    status: "ready" as const,
+    error: null,
+    sourceKind: "text" as const,
+    sourceName: "pasted-text",
+    sourceMimeType: null,
+    sourceTextPreview: "Tenant shall pay two months' rent.",
+    sourceCharCount: 34,
+    messages: [],
+    createdAt: "2026-11-08T00:00:00.000Z",
+    updatedAt: "2026-11-08T00:00:00.000Z",
+  };
+
+  test("lists a pasted clause by its own words, so two of them can be told apart", () => {
+    expect(formatHistoryLabel(review)).toBe("Tenant shall pay two months' rent.");
+  });
+
+  test("lists a file by its name, even when it has a preview", () => {
+    expect(
+      formatHistoryLabel({ ...review, sourceKind: "upload", sourceName: "lease-2026.pdf" }),
+    ).toBe("lease-2026.pdf");
+  });
+
+  test("falls back to a readable name when a clause has no preview", () => {
+    expect(formatHistoryLabel({ ...review, sourceTextPreview: "" })).toBe("Pasted clause");
   });
 });

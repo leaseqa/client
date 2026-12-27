@@ -17,7 +17,6 @@ const SECONDARY_ITEMS = [
 type MobileNavProps = {
   pathname: string;
   isAuthenticated: boolean;
-  isGuest?: boolean;
   /** Closes the drawer. Navigation itself is left to the Link. */
   onNavigate: () => void;
 };
@@ -25,7 +24,6 @@ type MobileNavProps = {
 export default function MobileNav({
                                     pathname,
                                     isAuthenticated,
-                                    isGuest = false,
                                     onNavigate,
                                   }: MobileNavProps) {
   // Prefix match drives the *visual* state, so a /qa sub-page still highlights
@@ -47,9 +45,7 @@ export default function MobileNav({
 
   const accountItem = isAuthenticated
     ? { label: "Account", href: "/account", icon: User }
-    : isGuest
-      ? { label: "View profile", href: "/account", icon: User }
-      : { label: "Sign in", href: "/auth/login", icon: LogIn };
+    : { label: "Sign in", href: "/auth/login", icon: LogIn };
 
   return (
     <Navbar.Offcanvas

@@ -24,12 +24,6 @@ export type PendingDraftSource = {
   sourceKind: RagSession["sourceKind"];
 };
 
-export type ResultsPanelState = {
-  title: string;
-  subtitle: string;
-  conversationLabel: string;
-};
-
 export type InlineCitationItem = {
   label: string;
   sourceUrl: string | null;
@@ -93,24 +87,22 @@ export function shouldShowLegacyCitationList(message: ChatMessage) {
   );
 }
 
+export type DisplayedSource = {
+  sourceName: string;
+  sourcePreview: string;
+};
+
 export function getDisplayedSource({
                                      activeSession,
                                      pendingDraftSource,
-                                     pendingStage = null,
                                    }: {
   activeSession: RagSession | null;
   pendingDraftSource: PendingDraftSource | null;
-  /** How far the first answer has got: past indexing, the source is ready. */
-  pendingStage?: AnswerStage | null;
-}) {
+}): DisplayedSource | null {
   if ( pendingDraftSource ) {
     return {
       sourceName: pendingDraftSource.sourceName,
       sourcePreview: pendingDraftSource.sourcePreview,
-      status:
-        pendingStage && pendingStage !== "indexing"
-          ? ("ready" as const)
-          : ("indexing" as const),
     };
   }
 
@@ -121,7 +113,6 @@ export function getDisplayedSource({
   return {
     sourceName: activeSession.sourceName,
     sourcePreview: activeSession.sourceTextPreview,
-    status: activeSession.status,
   };
 }
 
@@ -196,64 +187,25 @@ export function formatSourceName(sourceName: string) {
   return sourceName === PASTED_TEXT_SOURCE ? "Pasted clause" : sourceName;
 }
 
+/**
+ * What a saved review is listed under. A pasted clause is listed by its own
+ * opening words: "Pasted clause" three times over tells nobody which is which.
+ */
+export function formatHistoryLabel(session: RagSession) {
+  if ( session.sourceName === PASTED_TEXT_SOURCE && session.sourceTextPreview ) {
+    return session.sourceTextPreview;
+  }
+  return formatSourceName(session.sourceName);
+}
+
 export function formatRoleLabel(role: ChatMessage["role"]) {
   return role === "user" ? "You" : "Answer";
 }
 
-export function getResultsPanelState({
-                                       activeSession,
-                                       pendingDraftSource,
-                                     }: {
-  activeSession: RagSession | null;
-  pendingDraftSource: PendingDraftSource | null;
-}): ResultsPanelState {
-  if ( pendingDraftSource ) {
-    return {
-      title: `Analyzing new ${sourceNoun(pendingDraftSource.sourceKind)}`,
-      subtitle: `Source: ${formatSourceName(pendingDraftSource.sourceName)}`,
-      conversationLabel: "First answer",
-    };
-  }
-
-  if ( activeSession ) {
-    // The heading names the source; the composer below already invites questions.
-    return {
-      title: formatSourceName(activeSession.sourceName),
-      subtitle: "",
-      conversationLabel: "Conversation",
-    };
-  }
-
-  return {
-    title: "Chat",
-    subtitle: "Create a source above, then ask questions here.",
-    conversationLabel: "Conversation",
-  };
-}
-
-export function getEmptyStateMessage({
-                                       activeSession,
-                                     }: {
-  activeSession: RagSession | null;
-}) {
-  if ( !activeSession ) {
-    return "Create a source above, then ask questions here.";
-  }
-
-  if ( activeSession.sourceKind === "text" && activeSession.status === "ready" ) {
-    return "The first answer failed. Retry the clause analysis or ask your own question.";
-  }
-
-  if ( activeSession.sourceKind === "upload" ) {
-    return "Pick a suggested question or ask your first question about this file.";
-  }
-
-  return "Ask your first question about this source.";
-}
-
 /**
- * The toast when a new review comes back without its first answer. It only
- * says what happened: the empty review under it already says how to go on.
+ * Said by the toast when a new review comes back without its first answer, and
+ * by the empty review itself. How to go on is the retry button and the
+ * composer under it.
  */
 export const FIRST_ANSWER_FAILED = "The first answer failed.";
 
@@ -383,14 +335,4 @@ export function isRetryableApiError(error: unknown) {
     return true;
   }
   return typeof code === "string" && code.endsWith("_RETRYABLE");
-}
-
-export function formatStatusLabel(status: RagSession["status"]) {
-  if ( status === "ready" ) {
-    return "Ready";
-  }
-  if ( status === "failed" ) {
-    return "Failed";
-  }
-  return "Indexing";
 }

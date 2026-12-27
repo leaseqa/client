@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
 import { setSession } from "@/app/store";
-import { Alert, Form, Modal } from "react-bootstrap";
+import { Alert, Form } from "react-bootstrap";
 import { apiErrorMessage, oauthUrl } from "@/app/lib/api/client";
 import * as client from "../client";
 import PageLoadingState from "@/components/ui/PageLoadingState";
@@ -23,7 +23,6 @@ export default function RegisterPage() {
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [showSuccess, setShowSuccess] = useState(false);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -49,7 +48,7 @@ export default function RegisterPage() {
         role: "tenant",
       });
       dispatch(setSession(user.data || user));
-      setShowSuccess(true);
+      router.push("/account");
     } catch ( err: unknown ) {
       setError(apiErrorMessage(err, "Registration failed"));
     } finally {
@@ -135,44 +134,11 @@ export default function RegisterPage() {
             </a>
           </Form>
 
-          <div className="text-center text-secondary small">
-            Already have an account?{" "}
-            <Link
-              href="/auth/login"
-              style={{
-                color: "var(--site-accent)",
-                textDecoration: "none",
-                fontWeight: 600,
-              }}
-            >
-              Sign in
-            </Link>
-          </div>
+          <Link href="/auth/login" className="auth-switch">
+            Sign in
+          </Link>
         </div>
       </div>
-
-      <Modal show={showSuccess} onHide={() => setShowSuccess(false)} centered>
-        <Modal.Header closeButton>
-          <Modal.Title>Account created</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <p className="mb-0">Your account was created successfully.</p>
-        </Modal.Body>
-        <Modal.Footer>
-          <button
-            className="btn-warm-outline"
-            onClick={() => setShowSuccess(false)}
-          >
-            Close
-          </button>
-          <button
-            className="btn-warm-primary"
-            onClick={() => router.push("/account")}
-          >
-            Go to account
-          </button>
-        </Modal.Footer>
-      </Modal>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import React, { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import QAPage from "./page";
@@ -57,6 +57,15 @@ describe("community feed states", () => {
     expect(link.getAttribute("href")).toBe(
       "/auth/login?next=%2Fqa%3Fscenario%3Drepairs",
     );
+  });
+
+  test("an empty feed names the filter that emptied it", async () => {
+    renderPage();
+    expect(await screen.findByText("No open questions here")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Resolved" }));
+    expect(screen.getByText("No resolved questions here")).toBeTruthy();
+    expect(screen.queryByText("No open questions here")).toBeNull();
   });
 
   test("shows a retryable error instead of an empty feed when loading fails", async () => {

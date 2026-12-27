@@ -2,6 +2,8 @@ import React from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 
+import RemoteDataState from "@/components/ui/RemoteDataState";
+
 export type ActivityTimelineItem = {
   _id: string;
   type: string;
@@ -15,7 +17,6 @@ type ActivityTimelineProps = {
   items: ActivityTimelineItem[];
   loading: boolean;
   error: string;
-  isGuest: boolean;
   onRetry: () => void;
 };
 
@@ -28,7 +29,6 @@ export default function ActivityTimeline({
                                            items,
                                            loading,
                                            error,
-                                           isGuest,
                                            onRetry,
                                          }: ActivityTimelineProps) {
   return (
@@ -37,15 +37,8 @@ export default function ActivityTimeline({
         <h2 id="account-activity-title" className="account-card-title">Recent activity</h2>
       </div>
 
-      {isGuest ? (
-        <div className="account-activity-empty">
-          <p>Your saved history starts after sign-in.</p>
-          <Link href="/auth/login" className="btn-warm-outline">
-            Sign in
-          </Link>
-        </div>
-      ) : loading ? (
-        <div className="review-history-inline">Loading activity…</div>
+      {loading ? (
+        <RemoteDataState kind="loading" title="Loading activity…" compact/>
       ) : error ? (
         <div className="account-activity-empty">
           <p>{error}</p>
@@ -83,7 +76,7 @@ export default function ActivityTimeline({
         </ul>
       ) : (
         <div className="account-activity-empty">
-          <p>No saved activity yet. Start a lease review or post a question.</p>
+          <p>No activity yet</p>
         </div>
       )}
     </section>

@@ -68,12 +68,10 @@ export default function SourceUploader({
           setUserToggledOpenKey(expanded ? null : uploadResetKey)
         }
       >
-        <span>Source added</span>
-        <span>Change source</span>
+        Change source
       </button>
 
       <div className={styles.sourceFormWrap}>
-        <div className={styles.sectionLabel}>Source</div>
         <SourceModeTabs mode={mode} onModeChange={handleModeChange}/>
 
         <Form onSubmit={onSubmit} className={`review-upload-stack ${styles.sourceForm}`}>
@@ -108,7 +106,7 @@ export default function SourceUploader({
                   value={sourceText}
                   onChange={(event) => onSourceTextChange(event.target.value)}
                   rows={7}
-                  placeholder="Paste a lease clause, notice, or other housing text."
+                  placeholder="A lease clause, notice, or other housing text"
                   className="review-textarea"
                 />
               </Form.Group>

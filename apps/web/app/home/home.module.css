@@ -6,27 +6,7 @@
 
 /* --- hero: a full-width headline, then a two-column band under one rule --- */
 .hero {
-  padding: 2.5rem 0 0;
-}
-
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1.5rem;
-  color: var(--site-accent);
-  font-size: 0.6875rem;
-  font-stretch: var(--stretch-label);
-  font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-}
-
-.eyebrow:before {
-  width: 2rem;
-  height: 2px;
-  background: var(--site-accent);
-  content: "";
+  padding: clamp(1rem, 9vh - 1rem, 6rem) 0 0;
 }
 
 .title {
@@ -45,7 +25,7 @@
 
 .heroBody {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: 2rem 4rem;
   align-items: start;
   margin-top: 2.25rem;
@@ -117,18 +97,14 @@
   text-decoration-thickness: 2px;
 }
 
-/* --- the example: a lease excerpt, marked up --- */
+/* --- the example: three parts on one text line, told apart by the margin --- */
 .preview {
   border: 1px solid var(--site-ink);
   background: var(--site-panel);
 }
 
 .previewHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.75rem 1.25rem;
+  padding: 0.85rem 1.75rem;
   border-bottom: 1px solid var(--site-ink);
   color: var(--site-text-tertiary);
   font-size: 0.6875rem;
@@ -138,11 +114,19 @@
   text-transform: uppercase;
 }
 
-.clause {
+.clause,
+.guidance,
+.verifyQuestion {
   display: grid;
-  grid-template-columns: 3.5rem minmax(0, 1fr);
-  gap: 1rem;
-  padding: 1.5rem 1.25rem 1.25rem;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  gap: 1.25rem;
+  padding: 2rem 1.75rem;
+}
+
+.clause p,
+.guidance p,
+.verifyQuestion p {
+  margin: 0;
 }
 
 .clauseNumber {
@@ -153,57 +137,40 @@
   letter-spacing: -0.04em;
 }
 
-.clauseLabel {
-  margin-bottom: 0.4rem;
-  color: var(--site-text-tertiary);
-  font-size: 0.6875rem;
-  font-stretch: var(--stretch-label);
-  font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-}
-
-.clauseText {
-  margin: 0;
-  font-size: 1.25rem;
+.clause p {
+  font-size: 1.5rem;
   font-weight: 500;
   line-height: 1.35;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 /* The highlighter band the example has always used, kept as it was. */
-.clauseText mark {
+.clause mark {
   padding: 0;
   background: linear-gradient(transparent 62%, var(--site-mark) 62%);
   color: inherit;
 }
 
 .guidance {
-  margin: 0 1.25rem;
-  padding: 0.25rem 0 0.25rem 1rem;
-  border-left: var(--rule-heavy) solid var(--site-accent);
+  padding-top: 0;
 }
 
-.guidance strong {
-  display: block;
-  margin-bottom: 0.25rem;
-  color: var(--site-accent-strong);
-  font-size: 0.8125rem;
+.guidance::before {
+  width: var(--rule-heavy);
+  justify-self: end;
+  background: var(--site-accent);
+  content: "";
 }
 
 .guidance p {
-  margin: 0;
   color: var(--site-muted);
-  font-size: 0.8125rem;
-  line-height: 1.5;
+  font-size: 1.125rem;
+  line-height: 1.6;
 }
 
 .verifyQuestion {
-  display: flex;
-  gap: 0.75rem;
-  align-items: flex-start;
-  margin-top: 1.25rem;
-  padding: 1rem 1.25rem 1.25rem;
+  align-items: center;
+  padding-block: 1.5rem;
   border-top: 1px solid var(--site-border);
 }
 
@@ -211,7 +178,6 @@
   display: grid;
   width: 1.5rem;
   height: 1.5rem;
-  flex: 0 0 auto;
   place-items: center;
   background: var(--site-ink);
   color: var(--site-on-accent);
@@ -219,65 +185,10 @@
   font-weight: 700;
 }
 
-.questionLabel {
-  display: block;
-  margin-bottom: 0.25rem;
-  color: var(--site-text-tertiary);
-  font-size: 0.6875rem;
-  font-stretch: var(--stretch-label);
-  font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-}
-
 .verifyQuestion p {
-  margin: 0;
-  font-size: 0.9375rem;
+  font-size: 1.25rem;
   font-weight: 600;
   line-height: 1.4;
-}
-
-/* --- journey: three numbered stops, each opening on its own rule --- */
-.journey {
-  margin-top: 4.5rem;
-}
-
-.journeyTitle {
-  margin: 0 0 1.25rem;
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-
-.steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.step {
-  padding-top: 1rem;
-  border-top: 1px solid var(--site-ink);
-}
-
-.stepNumber {
-  display: block;
-  color: var(--site-accent);
-  font-size: var(--type-figure);
-  font-stretch: var(--stretch-display);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-}
-
-.step h3 {
-  margin: 1.25rem 0 0;
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: 1.25;
 }
 
 @media (max-width: 991px) {
@@ -290,10 +201,6 @@
 @media (max-width: 600px) {
   .hero {
     padding-top: 1rem;
-  }
-
-  .eyebrow {
-    margin-bottom: 1rem;
   }
 
   .heroBody {
@@ -325,35 +232,32 @@
     padding-inline: 1rem;
   }
 
-  .clause {
+  .clause,
+  .guidance,
+  .verifyQuestion {
     grid-template-columns: 2.5rem minmax(0, 1fr);
     gap: 0.75rem;
-    padding: 1.25rem 1rem 1rem;
+    padding: 1.5rem 1rem;
+  }
+
+  .guidance {
+    padding-top: 0;
   }
 
   .clauseNumber {
     font-size: 1.5rem;
   }
 
-  .clauseText {
+  .clause p {
+    font-size: 1.25rem;
+  }
+
+  .guidance p {
+    font-size: 1rem;
+  }
+
+  .verifyQuestion p {
     font-size: 1.125rem;
-  }
-
-  .guidance {
-    margin-inline: 1rem;
-  }
-
-  .verifyQuestion {
-    padding-inline: 1rem;
-  }
-
-  .journey {
-    margin-top: 3rem;
-  }
-
-  .steps {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.75rem;
   }
 }
 

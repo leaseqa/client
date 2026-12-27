@@ -34,7 +34,6 @@ function QAPageInner() {
   const searchParam = searchParams.get("search") || "";
   const composeParam = searchParams.get("compose") === "1";
   const postIdParam = searchParams.get("post");
-  const draftSourceParam = searchParams.get("draftSource") || "";
   const draftSummaryParam = searchParams.get("draftSummary") || "";
   const draftDetailsParam = searchParams.get("draftDetails") || "";
   const draftFoldersParam = searchParams.get("draftFolders") || "";
@@ -158,14 +157,7 @@ function QAPageInner() {
     });
   }, [posts, search, scenario, showResolved]);
 
-  const folderDisplayMap = useMemo(() => {
-    return folders.reduce<Record<string, string>>((result, folder) => {
-      result[folder.name] = folder.displayName || folder.name;
-      return result;
-    }, {});
-  }, [folders]);
-
-  const isAiReviewDraft = draftSourceParam === "ai-review";
+  const hasPosts = filteredPosts.length > 0;
   const showFeed = !composeParam && !postIdParam;
   const currentQaHref = searchParams.toString()
     ? `/qa?${searchParams.toString()}`
@@ -243,43 +235,23 @@ function QAPageInner() {
     return (
       <div className="qa-compose-page">
         <section className="qa-compose-header">
-          {isAiReviewDraft && <span className="landing-eyebrow">From lease review</span>}
-          <h1 className="qa-page-title">
-            {isAiReviewDraft ? "Clean up the draft, then post it." : "Ask a question"}
-          </h1>
+          <h1 className="qa-page-title">Ask a question</h1>
         </section>
 
-        <Row className="g-4">
-          <Col lg={8}>
-            <ComposeForm
-              composeState={composeState}
-              folders={folders}
-              prefillSource={draftSourceParam || undefined}
-              posting={posting}
-              postError={postError}
-              onUpdateAction={(updates) =>
-                setComposeState((previousState) => ({
-                  ...previousState,
-                  ...updates,
-                }))
-              }
-              onSubmitAction={handleSubmitPost}
-              onCancelAction={resetCompose}
-            />
-          </Col>
-
-          <Col lg={4}>
-            <div className="qa-compose-side-stack">
-              <div className="qa-compose-side-panel">
-                <div className="qa-sidebar-label">Before posting</div>
-                <ul className="qa-side-list">
-                  <li>Ask one question per post.</li>
-                  <li>Put the clause or dates in the details.</li>
-                </ul>
-              </div>
-            </div>
-          </Col>
-        </Row>
+        <ComposeForm
+          composeState={composeState}
+          folders={folders}
+          posting={posting}
+          postError={postError}
+          onUpdateAction={(updates) =>
+            setComposeState((previousState) => ({
+              ...previousState,
+              ...updates,
+            }))
+          }
+          onSubmitAction={handleSubmitPost}
+          onCancelAction={resetCompose}
+        />
       </div>
     );
   }
@@ -303,36 +275,31 @@ function QAPageInner() {
       </section>
 
       <Row className="g-4 qa-browse-grid">
-        <Col lg={3} className="d-none d-lg-block">
-          <div className="qa-sidebar-flat">
-            {/* RecencySidebar renders nothing when there is nothing to list, so
-                the label has to check the same condition — otherwise a failed
-                load leaves a heading standing over an empty column. */}
-            {filteredPosts.length > 0 && (
-              <div className="qa-sidebar-label">Recent</div>
-            )}
-            <RecencySidebar
-              posts={filteredPosts}
-              currentPostId={postIdParam}
-              folderDisplayMap={folderDisplayMap}
-              bucketOpen={bucketOpen}
-              onToggleBucket={(key) =>
-                setBucketOpen((previousState) => ({
-                  ...previousState,
-                  [key]: !previousState[key],
-                }))
-              }
-            />
-          </div>
-        </Col>
+        {/* Nothing to list, no column: an empty one only indents the page. */}
+        {hasPosts && (
+          <Col lg={3} className="d-none d-lg-block">
+            <div className="qa-sidebar-flat">
+              <RecencySidebar
+                posts={filteredPosts}
+                currentPostId={postIdParam}
+                bucketOpen={bucketOpen}
+                onToggleBucket={(key) =>
+                  setBucketOpen((previousState) => ({
+                    ...previousState,
+                    [key]: !previousState[key],
+                  }))
+                }
+              />
+            </div>
+          </Col>
+        )}
 
-        <Col lg={9}>
+        <Col lg={hasPosts ? 9 : 12}>
           {loadError ? (
             <div className="qa-empty-flat">
               <RemoteDataState
                 kind="error"
                 title="Couldn’t reach the server"
-                description="The question list didn’t load. Check your connection, then retry."
                 action={{ label: "Retry", onClick: () => void loadData() }}
               />
               {/* A failed feed should not be a dead end: the guides are static
@@ -343,7 +310,7 @@ function QAPageInner() {
             </div>
           ) : showFeed && (
             <div className="qa-feed-stack">
-              {filteredPosts.length > 0 ? (
+              {hasPosts ? (
                 <>
                   <PinPostsSection posts={filteredPosts} folders={folders}/>
                   <AnnouncementSection
@@ -357,12 +324,7 @@ function QAPageInner() {
                   <div className="qa-empty-mark" aria-hidden="true"/>
                   <RemoteDataState
                     kind="empty"
-                    title="No open questions here"
-                    description={
-                      session.status === "guest"
-                        ? "Try another topic, or sign in to ask the community."
-                        : "Try another topic, or ask the community."
-                    }
+                    title={`No ${showResolved ? "resolved" : "open"} questions here`}
                   />
                   {session.status === "guest" && (
                     <Link className="btn-warm-outline qa-empty-action" href={signInHref}>

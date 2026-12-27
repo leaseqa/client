@@ -28,7 +28,7 @@ async function newLoggedInPage(
 }
 
 async function createPostFromComposer(page: Page, title: string, details: string) {
-  await page.locator('input[placeholder*="Short question"]').fill(title);
+  await page.getByLabel("Title").fill(title);
   await page.locator(".compose-form-editor .ql-editor").fill(details);
   await page.getByRole("button", { name: "Post" }).click();
   await expect(page).toHaveURL(/\/qa\?post=/, { timeout: 10_000 });

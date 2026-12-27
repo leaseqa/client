@@ -12,7 +12,7 @@ async function loginAsAdmin(page: Page, nextPath: string) {
 }
 
 async function createPostFromComposer(page: Page, title: string, details: string) {
-  await page.locator('input[placeholder*="Short question"]').fill(title);
+  await page.getByLabel("Title").fill(title);
   await page.locator(".compose-form-editor .ql-editor").fill(details);
   await page.getByRole("button", { name: "Post" }).click();
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
@@ -50,10 +50,8 @@ test.describe("admin smoke", () => {
     await expect(page.getByRole("heading", { name: "Create new section" })).toBeVisible();
 
     await page.locator('input[name="name"]').fill(slug);
-    await page.locator('input[placeholder="Repairs & Habitability"]').fill(originalName);
-    await page
-      .locator('textarea[placeholder="Optional helper text for this section"]')
-      .fill("Playwright smoke section");
+    await page.getByLabel("Display name").fill(originalName);
+    await page.getByLabel("Description").fill("Playwright smoke section");
     await page.getByRole("button", { name: "Create section" }).click();
 
     const createdRow = page.locator(".manage-table-row", { hasText: originalName });
@@ -61,16 +59,18 @@ test.describe("admin smoke", () => {
 
     await createdRow.locator('button[title="Edit"]').click();
     await expect(page.getByRole("heading", { name: "Edit section" })).toBeVisible();
-    await page.locator('input[placeholder="Repairs & Habitability"]').fill(updatedName);
-    await page
-      .locator('textarea[placeholder="Optional helper text for this section"]')
-      .fill("Updated by Playwright smoke");
+    await page.getByLabel("Display name").fill(updatedName);
+    await page.getByLabel("Description").fill("Updated by Playwright smoke");
     await page.getByRole("button", { name: "Save changes" }).click();
 
     const updatedRow = page.locator(".manage-table-row", { hasText: updatedName });
     await expect(updatedRow).toBeVisible();
 
-    page.once("dialog", (dialog) => dialog.accept());
+    // The one place a section's questions change home is where that is said.
+    page.once("dialog", (dialog) => {
+      expect(dialog.message()).toContain("Its questions move to Uncategorized.");
+      return dialog.accept();
+    });
     await updatedRow.locator('button[title="Delete"]').click();
     await expect(updatedRow).toHaveCount(0);
   });
@@ -92,7 +92,7 @@ test.describe("admin smoke", () => {
     await expect(
       page.locator('button[title="Pin post"], button[title="Unpin post"]').first(),
     ).toBeVisible();
-    await expect(page.getByText("Status:")).toBeVisible();
+    await expect(page.getByRole("radiogroup", { name: "Status" })).toBeVisible();
 
     const resolvedLabel = page.locator(".post-status-options label", {
       hasText: "Resolved",

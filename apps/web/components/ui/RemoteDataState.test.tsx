@@ -34,20 +34,12 @@ describe("RemoteDataState variants", () => {
     expect(panel().querySelector(".remote-data-state-spinner")).toBeNull();
   });
 
-  test("renders an optional description", () => {
-    render(
-      <RemoteDataState
-        kind="empty"
-        title="No saved reviews yet"
-        description="Your first source will appear here."
-      />,
-    );
-    expect(screen.getByText("Your first source will appear here.")).toBeTruthy();
-  });
-
-  test("omits the description element when none is given", () => {
-    render(<RemoteDataState kind="empty" title="No saved reviews yet"/>);
-    expect(panel().querySelector(".remote-data-state-description")).toBeNull();
+  test("announces what is loading but leaves the spinner to show it", () => {
+    render(<RemoteDataState kind="loading" title="Loading reviews"/>);
+    expect(screen.getByText("Loading reviews").className).toBe("visually-hidden");
+    cleanup();
+    render(<RemoteDataState kind="empty" title="No reviews yet"/>);
+    expect(screen.getByText("No reviews yet").className).toBe("remote-data-state-title");
   });
 
   test("supports a compact variant for sidebars", () => {
@@ -119,13 +111,7 @@ describe("RemoteDataState action", () => {
 
 describe("permission", () => {
   test("describes the condition without raising an alert", () => {
-    render(
-      <RemoteDataState
-        kind="permission"
-        title="Admins only"
-        description="Stats are limited to administrator accounts."
-      />,
-    );
+    render(<RemoteDataState kind="permission" title="Admins only"/>);
 
     // An alert role would interrupt; a missing role would go unannounced.
     expect(screen.queryByRole("alert")).toBeNull();

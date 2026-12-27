@@ -257,7 +257,9 @@ export default function ManageSectionsPage() {
 
   const handleDeleteSection = async (id: string) => {
     const target = sectionsState.data.find((f) => f._id === id);
-    if ( !window.confirm(`Delete section "${target?.displayName || ""}"?`) ) return;
+    if ( !window.confirm(
+      `Delete section "${target?.displayName || ""}"? Its questions move to Uncategorized.`,
+    ) ) return;
     await withSectionPending(`${id}:delete`, async () => {
       try {
         await client.deleteFolder(id);
@@ -310,7 +312,7 @@ export default function ManageSectionsPage() {
     // validation
     if ( formMode === "create" ) {
       if ( !sectionDraft.name.trim() || !sectionDraft.displayName.trim() ) {
-        setSubmitError("Name and Display name are required.");
+        setSubmitError("Slug and display name are required.");
         return;
       }
     } else if ( formMode === "edit" ) {

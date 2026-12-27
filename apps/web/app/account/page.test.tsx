@@ -12,7 +12,12 @@ import * as client from "./client";
 (globalThis as typeof globalThis & { React: typeof React }).React = React;
 
 const dispatch = vi.fn();
-const signedInSession = {
+const replace = vi.fn();
+type TestSession = {
+  status: string;
+  user: Record<string, unknown> | null;
+};
+const signedInSession: TestSession = {
   status: "authenticated",
   user: {
     id: "user-1",
@@ -24,10 +29,10 @@ const signedInSession = {
     hasPassword: true,
   },
 };
-let session = signedInSession;
+let session: TestSession = signedInSession;
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace }),
 }));
 
 vi.mock("react-redux", () => ({
@@ -52,6 +57,54 @@ afterEach(() => {
   session = signedInSession;
 });
 
+describe("access", () => {
+  test.each(["guest", "unauthenticated"])("a %s visitor goes to sign in, not to an empty page", (status) => {
+    session = { status, user: status === "guest" ? { id: "guest", name: "Guest" } : null };
+    render(<AccountPage/>);
+
+    // No `next`: it would bring someone who continues as a guest straight back.
+    expect(replace).toHaveBeenCalledWith("/auth/login");
+    expect(screen.queryByRole("heading")).toBeNull();
+  });
+
+  // Signing out, here or from the header, goes home. The redirect is only for
+  // arriving without an account, and must not race that.
+  test("signing out on the page is left to the sign-out's own destination", () => {
+    const { rerender } = render(<AccountPage/>);
+    session = { status: "unauthenticated", user: null };
+    rerender(<AccountPage/>);
+
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  test("waits for the session instead of calling a signed-in user signed out", () => {
+    session = { status: "loading", user: null };
+    render(<AccountPage/>);
+
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByRole("status")).toBeTruthy();
+  });
+});
+
+describe("masthead", () => {
+  test("shows the name and the email once each", () => {
+    render(<AccountPage/>);
+
+    expect(screen.getAllByText("Tenant")).toHaveLength(1);
+    expect(screen.getAllByText("tenant@example.com")).toHaveLength(1);
+  });
+
+  test("names a role only when it is not the default", () => {
+    render(<AccountPage/>);
+    expect(screen.queryByText("tenant")).toBeNull();
+    cleanup();
+
+    session = { ...signedInSession, user: { ...signedInSession.user, role: "lawyer" } };
+    render(<AccountPage/>);
+    expect(screen.getByText("lawyer")).toBeTruthy();
+  });
+});
+
 describe("profile", () => {
   test("saving sends only the name, which is all PATCH /users/me accepts", async () => {
     vi.mocked(client.updateCurrentUser).mockResolvedValue({
@@ -68,7 +121,7 @@ describe("profile", () => {
     });
     // The email is shown, not editable: the API cannot change it.
     expect(screen.queryByLabelText("Email")).toBeNull();
-    expect(screen.getAllByText("tenant@example.com").length).toBeGreaterThan(0);
+    expect(screen.getByText("tenant@example.com")).toBeTruthy();
   });
 });
 
@@ -124,7 +177,7 @@ describe("password", () => {
     session = { ...signedInSession, user: { ...signedInSession.user, hasPassword: false } };
     render(<AccountPage/>);
 
-    expect(screen.getByText("You sign in with Google, so this account has no password to change.")).toBeTruthy();
+    expect(screen.getByText("You sign in with Google.")).toBeTruthy();
     expect(screen.queryByLabelText("Current password")).toBeNull();
   });
 });

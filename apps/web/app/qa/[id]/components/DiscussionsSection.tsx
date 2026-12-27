@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 import { Discussion, DiscussionsSectionProps } from "../../types";
 import { sanitizeServerHtml } from "@/app/lib/safeHtml";
 import { Reply, SquarePen, Trash2 } from "lucide-react";
-import RemoteDataState from "@/components/ui/RemoteDataState";
 
 const ReactQuill = dynamic(() => import("react-quill-new"), { ssr: false });
 
@@ -101,7 +100,6 @@ export default function DiscussionsSection({
               theme="snow"
               value={discussionDrafts[replyKey] || ""}
               onChange={(val) => onDraftChange(replyKey, val)}
-              placeholder="Write a reply..."
             />
             <div className="post-editor-actions">
               <button className="post-btn primary" onClick={() => onSubmit(node._id)} type="button">
@@ -123,19 +121,21 @@ export default function DiscussionsSection({
     );
   };
 
+  // Nothing to read and, for a guest, nothing to do here.
+  if ( isGuest && discussions.length === 0 ) {
+    return null;
+  }
+
   return (
     <section className="post-detail-card post-detail-card-secondary qa-v2-panel">
       <div className="post-section-header">
-        <div>
-          <h2 className="post-section-title">Follow-up discussion</h2>
-        </div>
+        <h2 className="post-section-title">Follow-up discussion</h2>
+        {!isGuest && !showFollowBox && (
+          <button className="post-btn primary" onClick={onShowFollowBox} type="button">
+            Write follow-up
+          </button>
+        )}
       </div>
-
-      {!isGuest && !showFollowBox && (
-        <button className="post-btn primary" onClick={onShowFollowBox} type="button">
-          Write follow-up
-        </button>
-      )}
 
       {!isGuest && showFollowBox && (
         <div className="post-editor-box">
@@ -144,7 +144,6 @@ export default function DiscussionsSection({
             value={discussionDrafts["root"] || ""}
             onFocus={onFollowFocus}
             onChange={(val) => onDraftChange("root", val)}
-            placeholder="Start a discussion..."
           />
           <div className="post-editor-actions">
             <button className="post-btn primary" onClick={() => onSubmit(null)} type="button">
@@ -155,14 +154,6 @@ export default function DiscussionsSection({
             </button>
           </div>
         </div>
-      )}
-
-      {discussions.length === 0 && !showFollowBox && (
-        <RemoteDataState
-          kind="empty"
-          title="No follow-up yet"
-          compact
-        />
       )}
 
       {discussions.length > 0 && (

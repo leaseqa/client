@@ -29,25 +29,32 @@ const session: RagSession = {
   updatedAt: "2026-10-01T00:01:00.000Z",
 };
 
-function renderConversation(
-  status: RagSession["status"],
-  pendingAnswer: PendingAnswerView | null = null,
-) {
+const writing: PendingAnswerView = {
+  stageLabel: "Writing the answer",
+  summary: "",
+  bullets: [],
+  caret: "label",
+};
+
+type Overrides = Partial<React.ComponentProps<typeof Conversation>> & {
+  session?: Partial<RagSession>;
+};
+
+function renderConversation({ session: sessionOverrides, ...overrides }: Overrides = {}) {
+  const active = { ...session, ...sessionOverrides };
   return renderToStaticMarkup(
     <Conversation
-      showSession
-      resultsPanelState={{ title: "Pasted clause", subtitle: "", conversationLabel: "Conversation" }}
-      displayStatus={status}
-      displaySourcePreview={session.sourceTextPreview}
-      activeSession={{ ...session, status }}
-      activeMessages={messages}
-      pendingDraftSource={false}
-      pendingAnswer={pendingAnswer}
+      source={{ sourceName: active.sourceName, sourcePreview: active.sourceTextPreview }}
+      activeSession={active}
+      activeMessages={active.messages}
+      pendingAnswer={null}
+      canAsk={active.status === "ready"}
       question=""
       sendingMessage={false}
       onQuestionChange={() => {}}
       onSubmitQuestion={() => {}}
       onPrompt={() => {}}
+      {...overrides}
     />,
   );
 }
@@ -58,33 +65,45 @@ function streamingTurn(html: string) {
   return html.slice(start, html.indexOf("</article>", start) + "</article>".length);
 }
 
-describe("Conversation", () => {
-  test("states the source status as a label in the palette, not a Bootstrap badge", () => {
-    const html = renderConversation("ready");
-    expect(html).toContain('data-status="ready"');
-    expect(html).toContain(">Ready<");
+describe("the source", () => {
+  test("is its own heading when pasted: the name is only for the outline", () => {
+    const html = renderConversation();
+    expect(html).toContain('<h2 id="review-source-title" class="visually-hidden">Pasted clause</h2>');
+    expect(html).toContain("Tenant shall pay two months&#x27; rent.");
+  });
+
+  test("shows a file's name, which nothing else on the page says", () => {
+    const html = renderConversation({ session: { sourceKind: "upload", sourceName: "lease-2026.pdf" } });
+    expect(html).toContain('<h2 id="review-source-title">lease-2026.pdf</h2>');
+  });
+
+  test("carries no status label when it is ready", () => {
+    const html = renderConversation();
+    expect(html).not.toContain("Ready");
     expect(html).not.toMatch(/\bbadge\b|bg-success/);
   });
 
-  test("marks a failed source with its own status", () => {
-    expect(renderConversation("failed")).toContain('data-status="failed"');
+  test("says why it could not be read, and offers no question box under it", () => {
+    const html = renderConversation({
+      session: { status: "failed", error: "The file could not be read.", messages: [] },
+    });
+    expect(html).toMatch(/role="alert">The file could not be read\.</);
+    expect(html).not.toContain("<textarea");
+    expect(html).not.toMatch(/ask your first question|wait for indexing/i);
   });
+});
 
-  test("labels turns as the renter and the answer, not raw roles", () => {
-    const html = renderConversation("ready");
-    expect(html).toContain(">You<");
-    expect(html).toContain(">Answer<");
+describe("the turns", () => {
+  test("name the renter and the answer for a screen reader only", () => {
+    const html = renderConversation();
+    expect(html).toContain('<span class="visually-hidden">You</span>');
+    expect(html).toContain('<span class="visually-hidden">Answer</span>');
     expect(html).not.toContain(">user<");
     expect(html).not.toContain(">assistant<");
   });
 
   test("an answer with no text yet shows its stage with the caret after it", () => {
-    const turn = streamingTurn(renderConversation("ready", {
-      stageLabel: "Writing the answer",
-      summary: "",
-      bullets: [],
-      caret: "label",
-    }));
+    const turn = streamingTurn(renderConversation({ pendingAnswer: writing }));
 
     expect(turn).toContain('aria-busy="true"');
     expect(turn).toMatch(
@@ -93,11 +112,13 @@ describe("Conversation", () => {
   });
 
   test("a streaming answer uses the finished layout, without citations, caret on the newest text", () => {
-    const turn = streamingTurn(renderConversation("ready", {
-      stageLabel: "Writing the answer",
-      summary: "The deposit is too high.",
-      bullets: ["Two months is over the cap.", "The fee"],
-      caret: 1,
+    const turn = streamingTurn(renderConversation({
+      pendingAnswer: {
+        stageLabel: "Writing the answer",
+        summary: "The deposit is too high.",
+        bullets: ["Two months is over the cap.", "The fee"],
+        caret: 1,
+      },
     }));
 
     expect(turn).toContain('aria-busy="true"');
@@ -113,6 +134,37 @@ describe("Conversation", () => {
   });
 
   test("no answer is marked busy once nothing is streaming", () => {
-    expect(renderConversation("ready")).not.toContain("aria-busy");
+    expect(renderConversation()).not.toContain("aria-busy");
+  });
+});
+
+describe("a first answer in progress", () => {
+  test("is said once, by the answer itself", () => {
+    const html = renderConversation({
+      activeSession: null,
+      activeMessages: [],
+      canAsk: false,
+      pendingAnswer: { ...writing, stageLabel: "Reading the clause" },
+    });
+
+    expect(html.match(/Reading the clause/g)).toHaveLength(1);
+    expect(html).not.toMatch(/indexing|first answer|analyzing/i);
+    expect(html).not.toContain("<textarea");
+  });
+});
+
+describe("a review whose first answer failed", () => {
+  test("says so for a clause and offers the retry", () => {
+    const html = renderConversation({ session: { messages: [] } });
+    expect(html).toContain("The first answer failed.");
+    expect(html).toContain(">Analyze this clause</button>");
+  });
+
+  test("offers a file's questions without describing them", () => {
+    const html = renderConversation({
+      session: { sourceKind: "upload", sourceName: "lease-2026.pdf", messages: [] },
+    });
+    expect(html).toContain("Which clauses should I read most carefully?");
+    expect(html).not.toMatch(/pick a suggested question/i);
   });
 });

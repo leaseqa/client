@@ -4,13 +4,15 @@ import { describe, expect, test } from "vitest";
 
 import ActivityTimeline from "./ActivityTimeline";
 
+const noop = () => {
+};
+
 describe("ActivityTimeline", () => {
   test("renders recent activity entries in the v2 card style", () => {
     const html = renderToStaticMarkup(
       <ActivityTimeline
         loading={false}
         error=""
-        isGuest={false}
         items={[
           {
             _id: "activity-1",
@@ -21,8 +23,7 @@ describe("ActivityTimeline", () => {
             createdAt: "2026-03-12T15:00:00.000Z",
           },
         ]}
-        onRetry={() => {
-        }}
+        onRetry={noop}
       />,
     );
 
@@ -32,31 +33,18 @@ describe("ActivityTimeline", () => {
     expect(html).toContain("account-activity-list");
   });
 
-  test("renders the guest empty state", () => {
+  test("says an empty history is empty, without instructions", () => {
     const html = renderToStaticMarkup(
-      <ActivityTimeline
-        loading={false}
-        error=""
-        isGuest
-        items={[]}
-        onRetry={() => {
-        }}
-      />,
+      <ActivityTimeline loading={false} error="" items={[]} onRetry={noop}/>,
     );
 
-    expect(html).toContain("saved history starts after sign-in");
+    expect(html).toContain("No activity yet");
+    expect(html).not.toMatch(/start a lease review/i);
   });
 
   test("renders an inline retry state for feed errors", () => {
     const html = renderToStaticMarkup(
-      <ActivityTimeline
-        loading={false}
-        error="Activity unavailable"
-        isGuest={false}
-        items={[]}
-        onRetry={() => {
-        }}
-      />,
+      <ActivityTimeline loading={false} error="Activity unavailable" items={[]} onRetry={noop}/>,
     );
 
     expect(html).toContain("Activity unavailable");

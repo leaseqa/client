@@ -8,14 +8,13 @@ import ToastNotification, { ToastData } from "@/components/ui/ToastNotification"
 import PageLoadingState from "@/components/ui/PageLoadingState";
 import { apiErrorMessage } from "@/app/lib/api/client";
 import { RootState } from "@/app/store";
-import { AnswerDraft, RagSession } from "./types";
+import { AnswerDraft } from "./types";
 import {
   applyAnswerEvent,
   createAnswerDraft,
   FIRST_ANSWER_FAILED,
   getDisplayedSource,
   getPendingAnswerView,
-  getResultsPanelState,
   getSessionInputPlan,
   getVisibleMessages,
   PASTED_TEXT_SOURCE,
@@ -28,6 +27,9 @@ import SessionList from "./components/SessionList";
 import SourceUploader from "./components/SourceUploader";
 import Conversation from "./components/Conversation";
 import styles from "./ai-review.module.css";
+
+/** How long the page waits for the saved reviews before showing the form without them. */
+const HISTORY_GRACE_MS = 1500;
 
 /** A new review's first answer in progress, and the source it reads. */
 type PendingFirstAnswer = {
@@ -79,6 +81,15 @@ export default function AIReviewPage() {
     isCreating: creatingSession,
   } = useRagSessions(hasAccess);
 
+  const [historyIsSlow, setHistoryIsSlow] = useState(false);
+  useEffect(() => {
+    if ( !loadingSessions ) {
+      return;
+    }
+    const timer = setTimeout(() => setHistoryIsSlow(true), HISTORY_GRACE_MS);
+    return () => clearTimeout(timer);
+  }, [loadingSessions]);
+
   const resolvedId = activeId || sessions[0]?._id || null;
   const { session: detailedSession } = useRagSession(resolvedId);
   const { sendAsync, isSending: sendingMessage } = useRagConversation(resolvedId);
@@ -99,18 +110,6 @@ export default function AIReviewPage() {
       getDisplayedSource({
         activeSession,
         pendingDraftSource,
-        pendingStage: pendingFirstAnswer?.draft.stage ?? null,
-      }),
-    [activeSession, pendingDraftSource, pendingFirstAnswer?.draft.stage],
-  );
-  const showSession = Boolean(displayedSource);
-  const displaySourcePreview = displayedSource?.sourcePreview || "";
-  const displayStatus: RagSession["status"] = displayedSource?.status || "ready";
-  const resultsPanelState = useMemo(
-    () =>
-      getResultsPanelState({
-        activeSession,
-        pendingDraftSource,
       }),
     [activeSession, pendingDraftSource],
   );
@@ -124,6 +123,11 @@ export default function AIReviewPage() {
     }
     if ( followUp && activeSession && followUp.sessionId === activeSession._id ) {
       return getPendingAnswerView(followUp.draft, activeSession.sourceKind);
+    }
+    // Reopened while the server is still reading it: the same line a new
+    // review shows, rather than a second way of saying "indexing".
+    if ( activeSession?.status === "indexing" ) {
+      return getPendingAnswerView(createAnswerDraft("indexing"), activeSession.sourceKind);
     }
     return null;
   }, [activeSession, followUp, pendingFirstAnswer]);
@@ -229,13 +233,16 @@ export default function AIReviewPage() {
     await submitQuestion(question);
   };
 
-  if ( session.status === "loading" || session.status === "unauthenticated" ) {
+  // The layout depends on whether there is a review to show, so it waits for
+  // the list instead of drawing one shape and jumping to the other — but only
+  // briefly: a slow server must not keep anyone from the form.
+  if ( !hasAccess || (loadingSessions && !historyIsSlow) ) {
     return (
       <PageLoadingState
         message={
-          session.status === "loading"
-            ? "Loading review tools..."
-            : "Redirecting to login..."
+          session.status === "unauthenticated"
+            ? "Redirecting to login..."
+            : "Loading reviews..."
         }
       />
     );
@@ -252,7 +259,9 @@ export default function AIReviewPage() {
         <h1 id="review-page-title">Review my lease</h1>
       </section>
 
-      <div className={styles.workspace}>
+      {/* With nothing to read yet the source form is the whole workspace; the
+          reading pane appears with the first review. */}
+      <div className={styles.workspace} data-single={!displayedSource}>
         <aside className={styles.sourceRail} aria-label="Sources and review history">
           <SourceUploader
             sourceText={sourceText}
@@ -260,7 +269,7 @@ export default function AIReviewPage() {
             uploadResetKey={uploadResetKey}
             creatingSession={creatingSession}
             pendingSourceKind={pendingDraftSource?.sourceKind ?? null}
-            hasActiveSession={showSession}
+            hasActiveSession={Boolean(displayedSource)}
             isGuest={isGuest}
             onSourceTextChange={setSourceText}
             onFilesChange={(files) => setSelectedFile(files[0] || null)}
@@ -270,7 +279,6 @@ export default function AIReviewPage() {
           <SessionList
             sessions={sessions}
             activeSessionId={resolvedId}
-            loading={loadingSessions}
             isGuest={isGuest}
             error={sessionsError ? apiErrorMessage(sessionsError, "Failed to load reviews.") : null}
             onRetry={() => {
@@ -280,21 +288,20 @@ export default function AIReviewPage() {
           />
         </aside>
 
-        <Conversation
-          showSession={showSession}
-          resultsPanelState={resultsPanelState}
-          displayStatus={displayStatus}
-          displaySourcePreview={displaySourcePreview}
-          activeSession={activeSession}
-          activeMessages={activeMessages}
-          pendingDraftSource={Boolean(pendingDraftSource)}
-          pendingAnswer={pendingAnswer}
-          question={question}
-          sendingMessage={sendingMessage}
-          onQuestionChange={setQuestion}
-          onSubmitQuestion={handleSendMessage}
-          onPrompt={(prompt) => void submitQuestion(prompt)}
-        />
+        {displayedSource ? (
+          <Conversation
+            source={displayedSource}
+            activeSession={pendingDraftSource ? null : activeSession}
+            activeMessages={activeMessages}
+            pendingAnswer={pendingAnswer}
+            canAsk={!pendingDraftSource && activeSession?.status === "ready"}
+            question={question}
+            sendingMessage={sendingMessage}
+            onQuestionChange={setQuestion}
+            onSubmitQuestion={handleSendMessage}
+            onPrompt={(prompt) => void submitQuestion(prompt)}
+          />
+        ) : null}
       </div>
     </div>
   );
