@@ -30,7 +30,7 @@ is reachable — otherwise they fail on `POST /api/rag/sessions` rather than on
 anything the release changed. The streamed answer UI is covered either way:
 `ai-review-streaming.spec.ts` answers the RAG API itself.
 
-Expected: **55 passed, 2 skipped**. Record it here if that count changes.
+Expected: **56 passed, 2 skipped**. Record it here if that count changes.
 
 If Playwright reports missing browsers, install them once:
 
@@ -80,8 +80,8 @@ viewports and names the element and property that moved.
 - Upload a `DOCX` and confirm a session is created
 - Ask a follow-up question and confirm the response attaches the expected source support
 
-Note: the source picker opens on **Upload File**. The paste textarea only
-mounts after selecting **Paste Text**.
+Note: the source picker opens on **Upload file**. The paste textarea only
+mounts after selecting **Paste text**.
 
 ## Account, Activity, and Notifications
 
