@@ -129,7 +129,7 @@ uses `--site-highlight-strong`.
 ### Rules, not boxes
 
 - A **heavy rule** (`--rule-heavy`, 3px ink) closes every masthead.
-- A **2px ink rule** opens a section: a feed, a side note, an account column.
+- A **2px ink rule** opens a section: a feed, a resource list, an account column.
 - **Hairlines** (`--site-border`) separate rows inside a section.
 - Only tools are framed (1px ink): forms, the review workspace.
 
@@ -143,6 +143,37 @@ A few surfaces run dark on `--site-ink`. Warm-on-paper defaults do not survive
 there: `--site-muted` on `--site-ink` measures 2.52:1. Anything placed on a dark
 panel needs its own colours — light text at ~74% opacity and a lightened accent
 both clear AA comfortably.
+
+## Labels, descriptions and empty space
+
+Avoid unnecessary secondary labels and descriptions. Let the layout do the
+explaining.
+
+- A **label** goes when what it names is already in view: no "Source" over the
+  upload tabs, no "Status:" beside Open / Resolved.
+- A **description** goes when it restates its heading or its button. If it
+  carries a fact, the fact moves to where it is used: a placeholder in the
+  field, a line in the confirm dialog, a citation after the sentence.
+- A **status or badge** shows only when it is not the default: Urgent, Resolved,
+  Lawyer — never Open, Ready, Community or Tenant.
+- **Nothing is said twice** on one screen, loading included: a spinner is the
+  message, and its words are for screen readers.
+- `RemoteDataState` takes a title and an action. It has no description slot.
+
+Kept on purpose: the footer's legal boundary, form field labels, error text, and
+a warning that something will be lost (a guest's review history). Text only a
+screen reader needs stays in the tree as `visually-hidden`.
+
+Taking words out leaves room. Fill it with what is left, not with decoration:
+
+- A **tool** stretches to the footer: the lease review workspace, its drop area
+  and its reading pane take whatever height the screen has.
+- A page with **few items** sets them larger: the home headline and example, the
+  resource rows, the names on the about page.
+- A page with **nothing on it** does not exist: an account page without an
+  account goes to sign in, and no tab or menu row leads somewhere empty.
+- A page whose length depends on data (activity, stats, an empty topic) ends
+  where its content ends.
 
 ## Bootstrap load order
 
@@ -168,7 +199,7 @@ its numbered matrix:
   tracked tight. Headings get it from the base `h1`–`h6` rule.
 - **Text** — normal width, 400.
 - **Index labels** — `font-stretch: var(--stretch-label)` (87.5%), 600,
-  uppercase, `--tracking-label`. Every eyebrow, kicker, column header and
+  uppercase, `--tracking-label`. Every section label, column header and
   meta line is one of these.
 
 Copy is sentence case everywhere — navigation, buttons, menu rows (`Review my
@@ -198,13 +229,13 @@ existed side by side, which is not a hierarchy anyone chose.
 | rem | px | Use |
 | --- | --- | --- |
 | `1rem` | 16 | Lead copy, inline titles |
-| `1.125rem` | 18 | Feed titles, subtitles |
+| `1.125rem` | 18 | Feed titles, lead copy |
 | `1.25rem` | 20 | Section headings |
 | `1.5rem` | 24 | Mobile post titles |
 | `2rem` | 32 | Post titles, the clause number |
 | `--type-title` | 32–44 | Page titles (fluid) |
-| `--type-figure` | 44 | Display numerals: stats, journey steps |
-| `--type-display` | 44–76 | The home headline (fluid) |
+| `--type-figure` | 44 | Display numerals: stats |
+| `--type-display` | 44–94 | The home headline (fluid): it fills the shell's width |
 
 Two tests assert both literal bands hold only their steps. `.site-wordmark` is
 the one exclusion: it sizes the brand mark, not a heading.

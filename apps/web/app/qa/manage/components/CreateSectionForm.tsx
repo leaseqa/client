@@ -44,18 +44,17 @@ export default function CreateSectionForm({
       <div className="manage-card-body">
         <div className="manage-form-grid">
           <div className="manage-form-group">
-            <label htmlFor="section-name">Name (slug)</label>
+            <label htmlFor="section-name">Slug</label>
             <input
               id="section-name"
               type="text"
-              placeholder="e.g. repairs"
+              placeholder="repairs"
               value={draft.name}
               name="name"
               readOnly={mode === "edit"}
               disabled={disabled}
               onChange={(e) => onDraftChange({ ...draft, name: e.target.value.trim() })}
             />
-            <span className="manage-form-hint">Used in URLs and code</span>
             {errors.name && <div className="manage-field-error">{errors.name}</div>}
           </div>
           <div className="manage-form-group">
@@ -68,7 +67,6 @@ export default function CreateSectionForm({
               disabled={disabled}
               onChange={(e) => onDraftChange({ ...draft, displayName: e.target.value })}
             />
-            <span className="manage-form-hint">Shown to users</span>
             {errors.displayName && <div className="manage-field-error">{errors.displayName}</div>}
           </div>
           <div className="manage-form-group full-width">
@@ -76,7 +74,7 @@ export default function CreateSectionForm({
             <textarea
               id="section-description"
               rows={2}
-              placeholder="Optional helper text for this section"
+              placeholder="Optional"
               value={draft.description}
               disabled={disabled}
               onChange={(e) => onDraftChange({ ...draft, description: e.target.value })}

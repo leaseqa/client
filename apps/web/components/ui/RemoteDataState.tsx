@@ -15,7 +15,6 @@ export type RemoteDataStateKind =
 export type RemoteDataStateProps = {
   kind: RemoteDataStateKind;
   title: string;
-  description?: string;
   action?: { label: string; onClick: () => void };
   /** Renders the compact variant for sidebars and cards. */
   compact?: boolean;
@@ -35,7 +34,6 @@ const ROLE_BY_KIND: Record<RemoteDataStateKind, string | undefined> = {
 export default function RemoteDataState({
                                          kind,
                                          title,
-                                         description,
                                          action,
                                          compact = false,
                                          className,
@@ -62,10 +60,10 @@ export default function RemoteDataState({
         <span className="remote-data-state-spinner" aria-hidden="true"/>
       ) : null}
       <div className="remote-data-state-copy">
-        <p className="remote-data-state-title">{title}</p>
-        {description ? (
-          <p className="remote-data-state-description">{description}</p>
-        ) : null}
+        {/* While loading, the spinner is the message; the words are only announced. */}
+        <p className={kind === "loading" ? "visually-hidden" : "remote-data-state-title"}>
+          {title}
+        </p>
         {action ? (
           <button
             type="button"

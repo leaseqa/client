@@ -27,16 +27,11 @@ export default function SectionsTable({
                                       }: SectionsTableProps) {
   return (
     <div className="manage-card">
-      <div className="manage-card-header">
-        <h2>Existing sections</h2>
-        <span className="manage-count">{folders.length} sections</span>
-      </div>
       <div className="manage-card-body no-padding scrollable">
         {!folders.length ? (
           <RemoteDataState
             kind="empty"
             title="No sections yet"
-            description="Create one to start grouping questions."
             compact
           />
         ) : (
@@ -45,7 +40,7 @@ export default function SectionsTable({
               <div className="manage-table-cell name">Display name</div>
               <div className="manage-table-cell slug">Slug</div>
               <div className="manage-table-cell desc">Description</div>
-              <div className="manage-table-cell actions">Actions</div>
+              <div className="manage-table-cell actions"/>
             </div>
             {folders.map((folder) => {
               const locked = folder.name === "uncategorized";

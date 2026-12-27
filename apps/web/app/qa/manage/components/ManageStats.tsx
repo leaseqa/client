@@ -12,10 +12,7 @@ type ManageStatsProps = {
 
 export default function ManageStats({ stats }: ManageStatsProps) {
   return (
-    <section id="overview" className="admin-v2-section">
-      <div className="admin-v2-section-heading">
-        <h2>Overview</h2>
-      </div>
+    <section id="overview" className="admin-v2-section" aria-label="Overview">
       <div className="admin-v2-stats-grid">
         {stats.totalUsers !== null && (
           <div className="admin-v2-card">

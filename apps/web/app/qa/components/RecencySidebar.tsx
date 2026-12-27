@@ -7,7 +7,6 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 export default function RecencySidebar({
                                          posts,
                                          currentPostId,
-                                         folderDisplayMap = {},
                                          bucketOpen,
                                          onToggleBucket,
                                        }: RecencySidebarProps) {
@@ -41,12 +40,6 @@ export default function RecencySidebar({
   const hasAny = Object.values(grouped).some((b) => b.items.length);
   if ( !hasAny ) return null;
 
-  const getAuthor = (p: Post) => p.isAnonymous ? "Anonymous" : (p.author?.username || p.author?.email || "Unknown");
-  const getFolder = (p: Post) => {
-    const key = p.folders?.[0];
-    return key ? folderDisplayMap[key] || key : "";
-  };
-
   return (
     <div className="post-sidebar">
       {Object.entries(grouped).map(([key, bucket]) => {
@@ -68,25 +61,19 @@ export default function RecencySidebar({
               <ul className="post-sidebar-items">
                 {bucket.items.map((p) => {
                   const isActive = p._id === currentPostId;
-                  const folder = getFolder(p);
                   return (
                     <li key={p._id}>
                       {/* A link, not a clickable div, so the list is reachable
                           by keyboard and each thread can open in a new tab. */}
                       <Link
                         href={`/qa?post=${p._id}`}
-                        className={`post-sidebar-item${isActive ? " active" : ""}${p.isResolved ? " resolved" : ""}`}
+                        className={`post-sidebar-item${isActive ? " active" : ""}`}
                         aria-current={isActive ? "page" : undefined}
                       >
                         <span className="post-sidebar-item-date">
                           {p.createdAt ? format(new Date(p.createdAt), "MMM d") : ""}
                         </span>
                         <span className="post-sidebar-item-title">{p.summary}</span>
-                        <span className="post-sidebar-item-meta">
-                          {[p.isResolved ? "Resolved" : "", folder, getAuthor(p)]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
                       </Link>
                     </li>
                   );

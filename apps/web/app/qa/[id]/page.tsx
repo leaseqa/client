@@ -3,6 +3,8 @@
 import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import PageLoadingState from "@/components/ui/PageLoadingState";
+
 export default function PostDetailRedirect() {
   const params = useParams();
   const router = useRouter();
@@ -16,12 +18,5 @@ export default function PostDetailRedirect() {
     }
   }, [postId, router]);
 
-  return (
-    <div className="d-flex justify-content-center align-items-center loading-min-height">
-      <div className="text-center">
-        <div className="spinner-border text-primary mb-2" role="status"/>
-        <div className="text-secondary">Redirecting…</div>
-      </div>
-    </div>
-  );
+  return <PageLoadingState message="Redirecting…"/>;
 }

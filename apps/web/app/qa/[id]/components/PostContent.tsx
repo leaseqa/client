@@ -5,7 +5,7 @@ import EditPostForm from "./EditPostForm";
 import { sanitizeServerHtml } from "@/app/lib/safeHtml";
 import { getFolderDisplayName } from "../../utils";
 import { initialsFor } from "@/app/lib/initials";
-import { Check, Eye, Pin, SquarePen, Trash2 } from "lucide-react";
+import { Check, Eye, Paperclip, Pin, SquarePen, Trash2 } from "lucide-react";
 
 export default function PostContent({
                                       post,
@@ -68,6 +68,14 @@ export default function PostContent({
                             <Pin size={12}/>
                             Pinned
                         </span>
+          )}
+          {/* The author has the Open / Resolved switch below; everyone else is
+              told only when the question is settled. */}
+          {!canEdit && resolvedStatus === "resolved" && (
+            <span className="post-status-badge resolved">
+              <Check size={14} aria-hidden="true"/>
+              Resolved
+            </span>
           )}
           {/* Same rule as the feed: only `high` carries a signal worth a badge. */}
           {post.urgency === "high" && (
@@ -136,7 +144,6 @@ export default function PostContent({
 
       {post.attachments && post.attachments.length > 0 && (
         <div className="post-attachments">
-          <div className="post-attachments-title">Attachments</div>
           <div className="post-attachments-list">
             {post.attachments.map((file) => (
               <a
@@ -146,6 +153,7 @@ export default function PostContent({
                 rel="noreferrer"
                 className="post-attachment-item"
               >
+                <Paperclip size={14} aria-hidden="true"/>
                 <span>{file.filename}</span>
                 {file.size && <span>{(file.size / 1024).toFixed(1)} KB</span>}
               </a>
@@ -156,42 +164,26 @@ export default function PostContent({
 
       {canEdit && (
         <div className="post-detail-footer">
-          <div className="post-status-toggle">
-            <span>Status:</span>
-            <div className="post-status-options">
-              <label className={resolvedStatus === "open" ? "active" : ""}>
-                <input
-                  type="radio"
-                  name="post-status"
-                  checked={resolvedStatus === "open"}
-                  onChange={() => onStatusChange("open")}
-                />
-                Open
-              </label>
-              <label className={resolvedStatus === "resolved" ? "active" : ""}>
-                <input
-                  type="radio"
-                  name="post-status"
-                  checked={resolvedStatus === "resolved"}
-                  onChange={() => onStatusChange("resolved")}
-                />
-                Resolved
-              </label>
-            </div>
+          <div className="post-status-options" role="radiogroup" aria-label="Status">
+            <label className={resolvedStatus === "open" ? "active" : ""}>
+              <input
+                type="radio"
+                name="post-status"
+                checked={resolvedStatus === "open"}
+                onChange={() => onStatusChange("open")}
+              />
+              Open
+            </label>
+            <label className={resolvedStatus === "resolved" ? "active" : ""}>
+              <input
+                type="radio"
+                name="post-status"
+                checked={resolvedStatus === "resolved"}
+                onChange={() => onStatusChange("resolved")}
+              />
+              Resolved
+            </label>
           </div>
-        </div>
-      )}
-
-      {!canEdit && (
-        <div className="post-detail-footer">
-                    <span className={`post-status-badge ${resolvedStatus}`}>
-                        {resolvedStatus === "resolved" ? (
-                          <span className="d-inline-flex align-items-center gap-1">
-                                <Check size={14}/>
-                                Resolved
-                            </span>
-                        ) : "Open"}
-                    </span>
         </div>
       )}
     </section>

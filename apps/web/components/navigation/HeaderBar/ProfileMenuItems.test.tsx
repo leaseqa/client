@@ -44,24 +44,10 @@ describe("ProfileMenuItems — signed out", () => {
 });
 
 describe("ProfileMenuItems — guest", () => {
+  // A guest has no account page, so the menu does not offer one.
   test("keeps the approved guest actions in order", () => {
     renderItems({ isGuest: true });
-    expect(labels()).toEqual([
-      "View profile",
-      "Sign in for full access",
-      "Create account",
-    ]);
-  });
-
-  test("separates the profile action from the upgrade actions", () => {
-    renderItems({ isGuest: true });
-    expect(document.querySelectorAll(".profile-menu-separator")).toHaveLength(1);
-  });
-
-  test("routes to the account page", () => {
-    const { navigate } = renderItems({ isGuest: true });
-    fireEvent.click(screen.getByText("View profile"));
-    expect(navigate).toHaveBeenCalledWith("/account");
+    expect(labels()).toEqual(["Sign in for full access", "Create account"]);
   });
 });
 

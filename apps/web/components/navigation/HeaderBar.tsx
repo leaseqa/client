@@ -133,7 +133,6 @@ export default function HeaderBar() {
           <MobileNav
             pathname={pathname}
             isAuthenticated={isAuthenticated}
-            isGuest={isGuest}
             onNavigate={() => setNavOpen(false)}
           />
 

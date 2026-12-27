@@ -48,8 +48,8 @@ semibold. The older control classes may sit tighter on desktop and reach
 ## Variants in practice
 
 - **Primary** — one per view. The main thing the renter came to do. On the
-  account page, opening the profile form hands the primary to Save changes;
-  the masthead's Review my lease steps down to outline while the form is open.
+  account page, editing the name swaps the masthead's buttons for Save changes
+  and Cancel, so Save is the only primary while the field is open.
 - **Outline** — everything alongside it: Cancel, Back, Edit profile.
 - **Highlight** — sign-out on the account page, and nothing else. Sign-out is
   not destructive; it takes terracotta because it is something to notice.

@@ -56,14 +56,11 @@ export default function PasswordCard({ hasPassword }: { hasPassword: boolean }) 
     <section className="account-card" aria-labelledby="account-password-title">
       <div className="account-card-head">
         <h2 id="account-password-title" className="account-card-title">Password</h2>
-        {!hasPassword && (
-          <p className="account-card-sub">
-            You sign in with Google, so this account has no password to change.
-          </p>
-        )}
       </div>
 
-      {hasPassword && (
+      {!hasPassword ? (
+        <p className="account-card-note">You sign in with Google.</p>
+      ) : (
         <Form onSubmit={handleSubmit} noValidate>
           <Form.Group className="mb-3" controlId="account-current-password">
             <Form.Label>Current password</Form.Label>

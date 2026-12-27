@@ -28,7 +28,6 @@ export default function ProfileHeader({
         </span>
         <div className="profile-menu-copy">
           <div className="profile-menu-name">Not signed in</div>
-          <div className="profile-menu-hint">Sign in to access more</div>
         </div>
       </div>
     );

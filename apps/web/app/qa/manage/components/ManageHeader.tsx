@@ -38,9 +38,6 @@ export default function ManageHeader({
     <div className="manage-header">
       <div className="manage-header-content">
         <h1 className="manage-title">LeaseQA Admin</h1>
-        <p className="manage-subtitle">
-          Deleting a section moves its questions to Uncategorized.
-        </p>
       </div>
       <div className="manage-header-actions">
         <button className="manage-btn secondary" onClick={onRefresh} disabled={refreshDisabled}>

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { FileText, Upload } from "lucide-react";
 import { useDropzone } from "react-dropzone";
 
@@ -41,16 +41,8 @@ export default function AceternityFileUpload({
   const [files, setFiles] = useState<File[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const acceptMap = useMemo(() => toInputAcceptMap(accept), [accept]);
-  const pdfOnly = useMemo(
-    () => accept.replace(/\s+/g, "") === "application/pdf",
-    [accept],
-  );
-  const pdfAndDocxOnly = useMemo(
-    () =>
-      accept.replace(/\s+/g, "") ===
-      "application/pdf,.docx",
-    [accept],
-  );
+  const formats =
+    accept.replace(/\s+/g, "") === "application/pdf" ? "PDF" : "PDF or Word";
 
   const syncFiles = (nextFiles: File[]) => {
     setFiles(nextFiles);
@@ -74,6 +66,9 @@ export default function AceternityFileUpload({
     maxFiles: 1,
     maxSize: maxSizeMb * 1024 * 1024,
     noClick: true,
+    // The button inside is the keyboard's way in; the drop area around it was
+    // a second tab stop with no name that did nothing.
+    noKeyboard: true,
     onDrop: handleFiles,
   });
 
@@ -97,52 +92,23 @@ export default function AceternityFileUpload({
         className={`acet-file-upload-surface ${isDragActive ? "is-active" : ""}`}
         onClick={() => inputRef.current?.click()}
       >
-        <div className="acet-file-upload-copy">
-          <div className="acet-file-upload-icon">
-            <Upload size={18}/>
-          </div>
-          <div>
-            <div className="acet-file-upload-title">
-              {activeFile
-                ? activeFile.name
-                : pdfOnly
-                  ? "Upload a lease PDF"
-                  : pdfAndDocxOnly
-                    ? "Choose a lease file"
-                    : "Upload a lease file"}
-            </div>
-            <div className="acet-file-upload-note">
-              {isDragActive
-                ? "Drop the file here"
-                : `${pdfOnly ? "PDF" : pdfAndDocxOnly ? "PDF or Word" : "PDF, Word, or text"}, up to ${maxSizeMb}MB`}
-            </div>
-          </div>
-        </div>
-
-        <AnimatePresence initial={false}>
-          {activeFile ? (
-            <motion.div
-              key={activeFile.name}
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              className="acet-file-upload-card"
-            >
-              <div className="acet-file-upload-card-main">
-                <FileText size={16}/>
-                <div>
-                  <div className="acet-file-upload-card-title">{activeFile.name}</div>
-                  <div className="acet-file-upload-card-note">
-                    {(activeFile.size / (1024 * 1024)).toFixed(2)} MB
-                  </div>
-                </div>
-              </div>
-              <div className="acet-file-upload-card-type">
-                {activeFile.type || (pdfAndDocxOnly ? "PDF/DOCX" : "PDF")}
-              </div>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
+        {/* One slot: what it takes, then the file it was given. */}
+        <span className="acet-file-upload-icon">
+          {activeFile ? <FileText size={18}/> : <Upload size={18}/>}
+        </span>
+        {activeFile ? (
+          <span className="acet-file-upload-copy">
+            <span className="acet-file-upload-title">{activeFile.name}</span>
+            <span className="acet-file-upload-note">
+              {(activeFile.size / (1024 * 1024)).toFixed(2)} MB
+            </span>
+          </span>
+        ) : (
+          <span className="acet-file-upload-title">
+            <span className="visually-hidden">Choose a lease file:</span>{" "}
+            {formats}, up to {maxSizeMb} MB
+          </span>
+        )}
       </motion.button>
     </div>
   );

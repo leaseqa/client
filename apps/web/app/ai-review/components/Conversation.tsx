@@ -1,15 +1,15 @@
 import { Form } from "react-bootstrap";
-import { MessageSquareQuote, Shield } from "lucide-react";
 
 import AceternityStatefulButton from "@/components/ui/AceternityStatefulButton";
 import { ChatMessage, RagSession } from "../types";
 import {
   AUTO_ANALYZE_QUESTION,
+  DisplayedSource,
   FILE_SUGGESTED_PROMPTS,
-  formatStatusLabel,
-  getEmptyStateMessage,
+  FIRST_ANSWER_FAILED,
+  formatSourceName,
+  PASTED_TEXT_SOURCE,
   PendingAnswerView,
-  ResultsPanelState,
   TEXT_RETRY_PROMPT_LABEL,
 } from "../view-model";
 import AnswerSections from "./AnswerSections";
@@ -18,14 +18,12 @@ import StreamingAnswer from "./StreamingAnswer";
 import styles from "../ai-review.module.css";
 
 type ConversationProps = {
-  showSession: boolean;
-  resultsPanelState: ResultsPanelState;
-  displayStatus: RagSession["status"];
-  displaySourcePreview: string;
+  source: DisplayedSource;
   activeSession: RagSession | null;
   activeMessages: ChatMessage[];
-  pendingDraftSource: boolean;
   pendingAnswer: PendingAnswerView | null;
+  /** False until the source has been read, and while a new review starts. */
+  canAsk: boolean;
   question: string;
   sendingMessage: boolean;
   onQuestionChange: (value: string) => void;
@@ -34,149 +32,104 @@ type ConversationProps = {
 };
 
 export default function Conversation({
-  showSession,
-  resultsPanelState,
-  displayStatus,
-  displaySourcePreview,
+  source,
   activeSession,
   activeMessages,
-  pendingDraftSource,
   pendingAnswer,
+  canAsk,
   question,
   sendingMessage,
   onQuestionChange,
   onSubmitQuestion,
   onPrompt,
 }: ConversationProps) {
+  const isPasted = source.sourceName === PASTED_TEXT_SOURCE;
+  const hasTurns = activeMessages.length > 0 || Boolean(pendingAnswer);
+
   return (
-    <section className={styles.conversation} aria-labelledby="review-conversation-title">
-      <div className={styles.conversationHeader}>
-        <h2 id="review-conversation-title">Review</h2>
-        {showSession ? (
-          // Not a Bootstrap Badge: its green belonged to no palette here, and the
-          // header's own span rule recoloured the badge text into the green.
-          <span className={styles.status} data-status={displayStatus}>
-            {formatStatusLabel(displayStatus)}
-          </span>
-        ) : (
-          <span>No source added</span>
-        )}
+    <section className={styles.conversation} aria-labelledby="review-source-title">
+      <div className={styles.currentSource}>
+        {/* A file needs its name. A pasted clause is quoted right here, so its
+            name is only for the outline. */}
+        <h2 id="review-source-title" className={isPasted ? "visually-hidden" : undefined}>
+          {formatSourceName(source.sourceName)}
+        </h2>
+        {source.sourcePreview ? (
+          <p className="review-summary-text">{source.sourcePreview}</p>
+        ) : null}
+        {activeSession?.error && !pendingAnswer ? (
+          <p className={styles.sourceError} role="alert">{activeSession.error}</p>
+        ) : null}
       </div>
 
-      {showSession ? (
-        <div className={styles.activeConversation}>
-          <div className={styles.currentSource}>
-            <h3>{resultsPanelState.title}</h3>
-            {resultsPanelState.subtitle ? (
-              <p className={styles.sourceStatus}>{resultsPanelState.subtitle}</p>
-            ) : null}
-            <p className="review-summary-text">{displaySourcePreview}</p>
-            {activeSession?.error ? (
-              <p className="text-danger mb-0 small">{activeSession.error}</p>
-            ) : null}
+      {hasTurns ? (
+        <div className={styles.chatArea}>
+          <div className="review-chat-log">
+            {activeMessages.map((message, index) => {
+              const messageKey = `${message.createdAt}-${index}`;
+              return (
+                <ChatTurn key={messageKey} role={message.role}>
+                  <AnswerSections message={message} messageKey={messageKey}/>
+                </ChatTurn>
+              );
+            })}
+            {pendingAnswer ? <StreamingAnswer answer={pendingAnswer}/> : null}
           </div>
-
-          <div className={styles.chatArea}>
-            <div className="qa-sidebar-label">
-              <MessageSquareQuote size={12}/>
-              <span>{resultsPanelState.conversationLabel}</span>
-            </div>
-            <div className="review-chat-log">
-              {activeMessages.length > 0 || pendingAnswer ? (
-                <>
-                  {activeMessages.map((message, index) => {
-                    const messageKey = `${message.createdAt}-${index}`;
-                    return (
-                      <ChatTurn key={messageKey} role={message.role}>
-                        <AnswerSections
-                          message={message}
-                          messageKey={messageKey}
-                        />
-                      </ChatTurn>
-                    );
-                  })}
-                  {pendingAnswer ? <StreamingAnswer answer={pendingAnswer}/> : null}
-                </>
-              ) : (
-                <>
-                  {activeSession?.status === "ready" ? (
-                    <div className="review-prompt-grid">
-                      {(activeSession.sourceKind === "upload"
-                          ? FILE_SUGGESTED_PROMPTS
-                          : [TEXT_RETRY_PROMPT_LABEL]
-                      ).map((prompt) => (
-                        <button
-                          key={prompt}
-                          type="button"
-                          className="review-prompt-chip"
-                          onClick={() =>
-                            onPrompt(
-                              activeSession.sourceKind === "upload"
-                                ? prompt
-                                : AUTO_ANALYZE_QUESTION,
-                            )
-                          }
-                        >
-                          {prompt}
-                        </button>
-                      ))}
-                    </div>
-                  ) : null}
-                  <div className="review-history-inline">
-                    {getEmptyStateMessage({ activeSession })}
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-
-          {activeSession && !pendingDraftSource ? (
-            <Form onSubmit={onSubmitQuestion} className={styles.composer}>
-              <Form.Group>
-                <Form.Label className="visually-hidden" htmlFor="review-question">
-                  Question about this lease
-                </Form.Label>
-                <Form.Control
-                  id="review-question"
-                  as="textarea"
-                  rows={2}
-                  value={question}
-                  onChange={(event) => onQuestionChange(event.target.value)}
-                  placeholder="Ask a question about this lease or clause."
-                  className="review-textarea"
-                />
-              </Form.Group>
-
-              <div className={styles.composerFooter}>
-                <span>
-                  {activeSession.status !== "ready" && (
-                    <>
-                      <Shield size={14}/>
-                      Wait for indexing to finish.
-                    </>
-                  )}
-                </span>
-                <AceternityStatefulButton
-                  type="submit"
-                  status={sendingMessage ? "loading" : "idle"}
-                  className="btn-warm-primary"
-                  disabled={!question.trim() || activeSession.status !== "ready"}
-                >
-                  {sendingMessage ? "Sending" : "Ask"}
-                </AceternityStatefulButton>
-              </div>
-            </Form>
+        </div>
+      ) : canAsk ? (
+        <div className={styles.chatArea}>
+          {isPasted ? (
+            <>
+              <p className={styles.noAnswer}>{FIRST_ANSWER_FAILED}</p>
+              <button
+                type="button"
+                className="btn-warm-outline"
+                onClick={() => onPrompt(AUTO_ANALYZE_QUESTION)}
+              >
+                {TEXT_RETRY_PROMPT_LABEL}
+              </button>
+            </>
           ) : (
-            <div className="review-history-inline">
-              Finishing the first answer…
+            <div className="review-prompt-grid">
+              {FILE_SUGGESTED_PROMPTS.map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  className="review-prompt-chip"
+                  onClick={() => onPrompt(prompt)}
+                >
+                  {prompt}
+                </button>
+              ))}
             </div>
           )}
         </div>
-      ) : (
-        <div className={styles.emptyConversation}>
-          <p>Upload a lease file or paste a clause to start.</p>
-        </div>
-      )}
+      ) : null}
+
+      {canAsk ? (
+        <Form onSubmit={onSubmitQuestion} className={styles.composer}>
+          <Form.Label className="visually-hidden" htmlFor="review-question">
+            Question about this lease
+          </Form.Label>
+          <Form.Control
+            id="review-question"
+            as="textarea"
+            rows={2}
+            value={question}
+            onChange={(event) => onQuestionChange(event.target.value)}
+            placeholder="Ask a question"
+            className="review-textarea"
+          />
+          <AceternityStatefulButton
+            type="submit"
+            status={sendingMessage ? "loading" : "idle"}
+            className="btn-warm-primary"
+            disabled={!question.trim()}
+          >
+            {sendingMessage ? "Sending" : "Ask"}
+          </AceternityStatefulButton>
+        </Form>
+      ) : null}
     </section>
   );
 }

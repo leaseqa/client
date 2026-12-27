@@ -1,104 +1,78 @@
-import { Clock3 } from "lucide-react";
-
 import { RagSession } from "../types";
-import { formatSourceName } from "../view-model";
+import { formatHistoryLabel } from "../view-model";
 import RemoteDataState from "@/components/ui/RemoteDataState";
 import styles from "../ai-review.module.css";
 
 type SessionListProps = {
   sessions: RagSession[];
   activeSessionId: string | null;
-  loading: boolean;
   isGuest: boolean;
   error?: string | null;
   onSelect: (session: RagSession) => void;
   onRetry?: () => void;
 };
 
+/** Saved reviews. With none saved and nothing wrong there is no list to show. */
 export default function SessionList({
   sessions,
   activeSessionId,
-  loading,
   isGuest,
   error,
   onSelect,
   onRetry,
 }: SessionListProps) {
-  const renderSessions = () => {
-    if ( loading ) {
-      return (
-        <RemoteDataState
-          kind="loading"
-          title="Loading reviews"
-          compact
-          className={styles.historyState}
-        />
-      );
-    }
-    if ( error ) {
-      return (
-        <RemoteDataState
-          kind="error"
-          title={error}
-          description={onRetry ? undefined : "Open the list again to retry."}
-          action={onRetry ? { label: "Try again", onClick: onRetry } : undefined}
-          compact
-          className={styles.historyState}
-        />
-      );
-    }
-    if ( sessions.length === 0 ) {
-      return (
-        <RemoteDataState
-          kind="empty"
-          title="No saved reviews yet"
-          compact
-          className={styles.historyState}
-        />
-      );
-    }
-    return (
-      <div className={styles.historyList}>
-        {sessions.map((item) => {
-          const isActive = activeSessionId === item._id;
-          return (
-            <button
-              key={item._id}
-              type="button"
-              onClick={() => onSelect(item)}
-              className={styles.historyItem}
-              aria-current={isActive ? "true" : undefined}
-            >
-              <span>{formatSourceName(item.sourceName)}</span>
-              <span>{new Date(item.updatedAt).toLocaleDateString()}</span>
-            </button>
-          );
-        })}
-      </div>
-    );
-  };
+  if ( !error && sessions.length === 0 ) {
+    return null;
+  }
+
+  const list = error ? (
+    <RemoteDataState
+      kind="error"
+      title={error}
+      action={onRetry ? { label: "Try again", onClick: onRetry } : undefined}
+      compact
+    />
+  ) : (
+    <div className={styles.historyList}>
+      {sessions.map((item) => (
+        <button
+          key={item._id}
+          type="button"
+          onClick={() => onSelect(item)}
+          className={styles.historyItem}
+          aria-current={activeSessionId === item._id ? "true" : undefined}
+        >
+          <span>{formatHistoryLabel(item)}</span>
+          <span>{new Date(item.updatedAt).toLocaleDateString()}</span>
+        </button>
+      ))}
+    </div>
+  );
+
+  // Losing the list is a consequence, not a description, so it stays.
+  const guestNote = isGuest ? (
+    <p className={styles.historyHint}>Temporary for this guest session</p>
+  ) : null;
 
   return (
     <>
       <section className={styles.desktopHistory} aria-labelledby="review-history-title">
-        <div className={styles.historyHeader}>
-          <div id="review-history-title" className={styles.sectionLabel}>
-            <Clock3 size={12}/>
-            <span>Review history</span>
-          </div>
-        </div>
-        {isGuest ? (
-          <span className={styles.historyHint}>Temporary for this guest session</span>
-        ) : null}
-        {renderSessions()}
+        <h2 id="review-history-title" className={styles.sectionLabel}>
+          Review history
+        </h2>
+        {guestNote}
+        {list}
       </section>
 
       <details className={styles.mobileHistory}>
         <summary>
           <span>Review history</span>
-          <span>{sessions.length} saved</span>
+          {sessions.length > 0 ? <span>{sessions.length}</span> : null}
         </summary>
-        <div className={styles.mobileHistoryBody}>{renderSessions()}</div>
+        <div className={styles.mobileHistoryBody}>
+          {guestNote}
+          {list}
+        </div>
       </details>
     </>
   );

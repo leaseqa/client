@@ -185,6 +185,17 @@ test.describe("public routes", () => {
     await expectShellRendered(page);
   });
 
+  test("opening the account page signed out leads to sign in, and a guest can go on from there", async ({
+    page,
+  }) => {
+    await stubSession(page, "unauthorized");
+    await page.goto("/account");
+    await expect(page).toHaveURL(/\/auth\/login$/);
+
+    await page.getByRole("button", { name: "Continue as guest" }).click();
+    await expect(page).toHaveURL(/\/qa$/);
+  });
+
   test("AI review renders its source picker for an authenticated renter", async ({
     page,
   }) => {

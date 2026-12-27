@@ -105,11 +105,11 @@ describe("ProfileHeader — guest", () => {
 });
 
 describe("ProfileHeader — signed out", () => {
-  test("explains the signed-out state without an identity name", () => {
+  test("states the signed-out state and leaves the way in to the rows below", () => {
     render(
       <ProfileHeader user={null} initials="?" isAuthenticated={false} />,
     );
     expect(screen.getByText("Not signed in")).toBeTruthy();
-    expect(screen.getByText("Sign in to access more")).toBeTruthy();
+    expect(identity().textContent).toBe("Not signed in");
   });
 });

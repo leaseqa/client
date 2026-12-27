@@ -20,6 +20,7 @@
 }
 
 .sectionLabel {
+  margin: 0 0 0.75rem;
   color: var(--site-accent-strong);
   font-size: 0.6875rem;
   font-stretch: var(--stretch-label);
@@ -31,10 +32,28 @@
 /* --- workspace: the source on the left, the reading on the right --- */
 .workspace {
   display: grid;
+  flex: 1;
   grid-template-columns: 20rem minmax(0, 1fr);
   min-height: 31.5rem;
   border: 1px solid var(--site-ink);
   background: var(--site-panel);
+}
+
+/* No review yet: the form is the whole workspace, and the drop area or the
+   text field takes whatever height the screen has. */
+.workspace[data-single="true"] {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.workspace[data-single="true"] .sourceSection,
+.workspace[data-single="true"] .sourceFormWrap,
+.workspace[data-single="true"] .sourceForm,
+.workspace[data-single="true"] .sourceForm > [role="tabpanel"],
+.workspace[data-single="true"] .sourceForm > [role="tabpanel"] > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
 }
 
 .sourceRail {
@@ -45,8 +64,17 @@
   background: var(--site-panel-soft);
 }
 
+.workspace[data-single="true"] .sourceRail {
+  border-right: 0;
+  background: transparent;
+}
+
 .sourceSection {
   padding: 1.25rem;
+}
+
+.workspace[data-single="true"] .sourceSection {
+  padding: 1.5rem;
 }
 
 .mobileSourceSummary {
@@ -60,8 +88,12 @@
 .sourceTabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-top: 0.75rem;
   border-bottom: 1px solid var(--site-border);
+}
+
+.workspace[data-single="true"] .sourceTabs {
+  grid-template-columns: repeat(2, max-content);
+  gap: 1.75rem;
 }
 
 .sourceTab {
@@ -72,6 +104,11 @@
   color: var(--site-muted);
   font-size: 0.8125rem;
   font-weight: 600;
+}
+
+.workspace[data-single="true"] .sourceTab {
+  padding: 0;
+  font-size: 0.875rem;
 }
 
 .sourceTab[aria-selected="true"] {
@@ -104,8 +141,46 @@
   resize: vertical;
 }
 
+.workspace[data-single="true"] .sourceForm :global(.acet-file-upload-surface),
+.workspace[data-single="true"] .sourceForm :global(.review-textarea) {
+  min-height: 15rem;
+  flex: 1;
+  padding: 1.5rem;
+}
+
+.workspace[data-single="true"] .sourceForm :global(.review-textarea) {
+  font-size: 1.125rem;
+  resize: none;
+}
+
+/* The one thing to do on the page, set at that size and in the middle of the
+   area it fills, so the room around it is even. */
+.workspace[data-single="true"] .sourceForm :global(.acet-file-upload-surface) {
+  flex-direction: column;
+  justify-content: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.workspace[data-single="true"] .sourceForm :global(.acet-file-upload-icon svg) {
+  width: 2.75rem;
+  height: 2.75rem;
+  stroke-width: 1.25;
+}
+
+.workspace[data-single="true"] .sourceForm :global(.acet-file-upload-title) {
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
 .startReviewButton {
   width: 100%;
+}
+
+.workspace[data-single="true"] .startReviewButton {
+  width: auto;
+  min-width: 11rem;
+  align-self: flex-start;
 }
 
 .startReviewButton:disabled {
@@ -124,33 +199,10 @@
   border-top: 1px solid var(--site-ink);
 }
 
-.historyHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.75rem;
-}
-
-.historyHeader .sectionLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
 .historyHint {
-  display: block;
   margin: -0.35rem 0 0.85rem;
   color: var(--site-text-tertiary);
   font-size: 0.6875rem;
-}
-
-.historyState {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  color: var(--site-muted);
-  font-size: 0.75rem;
-  line-height: 1.45;
 }
 
 .historyList {
@@ -206,94 +258,24 @@
   background: var(--site-panel);
 }
 
-.conversationHeader {
-  display: flex;
-  min-height: 4rem;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 1.5rem;
-  border-bottom: 1px solid var(--site-ink);
+/* The clause under review carries a terracotta margin rule: it is the thing
+   being checked, which is what terracotta marks across the product. */
+.currentSource {
+  padding: 1.5rem;
+  border-bottom: 1px solid var(--site-border);
 }
 
-.conversationHeader h2 {
-  margin: 0;
+.currentSource h2 {
+  margin: 0 0 0.75rem;
+  overflow-wrap: anywhere;
   font-size: 1.25rem;
   font-weight: 700;
 }
 
-.conversationHeader > span,
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: var(--site-text-tertiary);
-  font-size: 0.6875rem;
-  font-stretch: var(--stretch-label);
-  font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-}
-
-.status::before {
-  width: 0.5rem;
-  height: 0.5rem;
-  background: currentColor;
-  content: "";
-}
-
-.status[data-status="ready"] {
-  color: var(--site-accent-strong);
-}
-
-.status[data-status="failed"] {
-  color: var(--site-highlight-strong);
-}
-
-.emptyConversation {
-  display: flex;
-  width: min(36rem, calc(100% - 3rem));
-  min-height: 25.5rem;
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  margin: 0 auto;
-  padding: 2.5rem 0;
-}
-
-.emptyConversation p {
-  margin: 0;
-  color: var(--site-muted);
-  font-size: 1rem;
-}
-
-.activeConversation {
-  display: flex;
-  min-height: 0;
-  flex: 1;
-  flex-direction: column;
-}
-
-/* The clause under review carries a terracotta margin rule: it is the thing
-   being checked, which is what terracotta marks across the product. */
-.currentSource {
-  padding: 1.25rem 1.5rem 1.5rem;
-  border-bottom: 1px solid var(--site-border);
-}
-
-.currentSource h3 {
-  margin: 0;
-  color: var(--site-text-tertiary);
-  font-size: 0.6875rem;
-  font-stretch: var(--stretch-label);
-  font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-}
-
-.sourceStatus {
-  margin: 0.2rem 0 0.9rem;
-  color: var(--site-muted);
-  font-size: 0.75rem;
+.sourceError {
+  margin: 0.85rem 0 0;
+  color: var(--site-danger);
+  font-size: 0.875rem;
 }
 
 .currentSource :global(.review-summary-text) {
@@ -305,14 +287,26 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 1.25rem 1.5rem;
+  gap: 0.85rem;
+  padding: 1.5rem;
+}
+
+.chatArea > button {
+  align-self: flex-start;
+}
+
+.noAnswer {
+  margin: 0;
+  color: var(--site-muted);
+  font-size: 0.9375rem;
 }
 
 .composer {
   display: grid;
-  gap: 0.65rem;
-  padding: 0.85rem 1rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: end;
+  padding: 1rem 1.5rem;
   border-top: 1px solid var(--site-ink);
   background: var(--site-panel-soft);
 }
@@ -320,21 +314,6 @@
 .composer :global(.review-textarea) {
   min-height: 3.2rem;
   resize: vertical;
-}
-
-.composerFooter {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.composerFooter > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  color: var(--site-muted);
-  font-size: 0.75rem;
 }
 
 @media (max-width: 767px) {
@@ -347,6 +326,7 @@
     display: flex;
     min-height: 0;
     flex-direction: column;
+    gap: 0.75rem;
     border: 0;
     background: transparent;
   }
@@ -355,10 +335,24 @@
     display: contents;
   }
 
-  .sourceSection {
+  .sourceSection,
+  .workspace[data-single="true"] .sourceSection {
     padding: 1.1rem;
     border: 1px solid var(--site-ink);
     background: var(--site-panel-soft);
+  }
+
+  .workspace[data-single="true"] .sourceTabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+  }
+
+  .workspace[data-single="true"] .startReviewButton {
+    width: 100%;
+  }
+
+  .workspace[data-single="true"] .sourceForm :global(.acet-file-upload-title) {
+    font-size: 1.25rem;
   }
 
   .sourceSection[data-has-session="true"] {
@@ -406,7 +400,6 @@
 
   .mobileHistory {
     display: block;
-    margin: 0.75rem 0;
     border: 1px solid var(--site-ink);
     background: var(--site-panel);
   }
@@ -428,12 +421,19 @@
     display: none;
   }
 
-  .mobileHistory summary span:last-child::after {
-    content: " ›";
+  .mobileHistory summary > span:first-child {
+    margin-right: auto;
   }
 
-  .mobileHistory[open] summary span:last-child::after {
-    content: " ⌄";
+  .mobileHistory summary::after,
+  .mobileSourceSummary::after {
+    margin-left: 0.4rem;
+    content: "›";
+  }
+
+  .mobileHistory[open] summary::after,
+  .mobileSourceSummary[aria-expanded="true"]::after {
+    content: "⌄";
   }
 
   .mobileHistoryBody {
@@ -441,23 +441,8 @@
   }
 
   .conversation {
+    flex: 1;
     border: 1px solid var(--site-ink);
-  }
-
-  .conversationHeader {
-    min-height: 3.65rem;
-    padding: 0 1rem;
-  }
-
-  .emptyConversation {
-    width: 100%;
-    min-height: 19.5rem;
-    justify-content: flex-start;
-    padding: 2rem 1.25rem;
-  }
-
-  .emptyConversation h2 {
-    font-size: 1.5rem;
   }
 
   .currentSource,
@@ -466,11 +451,7 @@
   }
 
   .composer {
-    padding: 0.75rem;
-  }
-
-  .composerFooter > span {
-    max-width: 16rem;
+    padding: 0.75rem 1rem;
   }
 }
 

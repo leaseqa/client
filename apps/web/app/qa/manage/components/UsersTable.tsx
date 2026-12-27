@@ -29,9 +29,6 @@ export default function UsersTable({
                                    }: UsersTableProps) {
   return (
     <div className="manage-card">
-      <div className="manage-card-header">
-        <span className="manage-count">{users.length} users</span>
-      </div>
       <div className="manage-card-body no-padding scrollable">
         {!users.length ? (
           <RemoteDataState kind="empty" title="No users found" compact/>
@@ -42,7 +39,7 @@ export default function UsersTable({
               <div className="manage-table-cell user-email">Email</div>
               <div className="manage-table-cell user-role">Role</div>
               <div className="manage-table-cell user-status">Status</div>
-              <div className="manage-table-cell actions">Actions</div>
+              <div className="manage-table-cell actions"/>
             </div>
             {users.map((user) => {
               const isSelf = user._id === currentUserId;

@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Col, Row } from "react-bootstrap";
 
 import { Stat } from "../types";
 import * as client from "../client";
@@ -63,21 +62,18 @@ export default function StatsPage() {
   if ( access !== "ok" ) {
     // Being signed out or lacking the admin role is a permission state, not a
     // failure — only the third case is an error, and they should not look alike.
-    const { kind, title, copy } = {
+    const { kind, title } = {
       "signed-out": {
         kind: "permission" as const,
         title: "Sign in to see stats",
-        copy: undefined,
       },
       forbidden: {
         kind: "permission" as const,
         title: "Admins only",
-        copy: "Stats are limited to administrator accounts.",
       },
       error: {
         kind: "error" as const,
         title: "Couldn’t load stats",
-        copy: "The stats service didn’t respond. Retry in a moment.",
       },
     }[access];
 
@@ -87,7 +83,11 @@ export default function StatsPage() {
           <h1 className="qa-page-title">Community stats</h1>
         </section>
         <div className="qa-empty-flat">
-          <RemoteDataState kind={kind} title={title} description={copy}/>
+          <RemoteDataState
+            kind={kind}
+            title={title}
+            action={access === "error" ? { label: "Retry", onClick: () => void loadStats() } : undefined}
+          />
           {access === "signed-out" && (
             <Link
               className="btn-warm-outline qa-empty-action"
@@ -109,43 +109,27 @@ export default function StatsPage() {
         <h1 className="qa-page-title">Community stats</h1>
       </section>
 
-      <Row className="g-4 qa-stats-grid">
-        <Col lg={5}>
-          <section className="qa-stats-section">
-            <div className="resources-section-head resources-section-head-compact">
-              <h2 className="resources-section-title">Overview</h2>
-            </div>
+      {/* The figures come first and full width, so nothing has to call them an
+          overview. */}
+      <div className="qa-stats-figures">
+        {stats.map((item) => (
+          <StatBox key={item.label} label={item.label} value={item.value}/>
+        ))}
+      </div>
 
-            <Row className="g-3 qa-stats-overview-grid">
-              {stats.map((item) => (
-                <Col xs={6} md={4} lg={6} key={item.label}>
-                  <StatBox label={item.label} value={item.value}/>
-                </Col>
-              ))}
-            </Row>
-          </section>
-        </Col>
-
-        <Col lg={7}>
-          <section className="qa-stats-section">
-            <div className="resources-section-head resources-section-head-compact">
-              <h2 className="resources-section-title">By topic</h2>
-            </div>
-
-            <Row className="g-3 qa-stats-breakdown-grid">
-              {breakdown.map((item) => (
-                <Col xs={6} key={item.label}>
-                  <ProgressItem
-                    label={item.label}
-                    value={item.value}
-                    maxValue={maxBreakdown}
-                  />
-                </Col>
-              ))}
-            </Row>
-          </section>
-        </Col>
-      </Row>
+      <section>
+        <h2 className="resources-section-title">By topic</h2>
+        <div className="qa-stats-topics">
+          {breakdown.map((item) => (
+            <ProgressItem
+              key={item.label}
+              label={item.label}
+              value={item.value}
+              maxValue={maxBreakdown}
+            />
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

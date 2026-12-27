@@ -35,7 +35,6 @@ function renderList(overrides: Overrides = {}) {
     <SessionList
       sessions={[]}
       activeSessionId={null}
-      loading={false}
       isGuest={false}
       onSelect={onSelect}
       onRetry={onRetry}
@@ -64,35 +63,18 @@ function state(): HTMLElement | null {
 }
 
 describe("SessionList states", () => {
-  test("announces loading without claiming the list is empty", () => {
-    renderList({ loading: true });
-    expect(state()?.dataset.state).toBe("loading");
-    expect(panel().getByText("Loading reviews")).toBeTruthy();
-    expect(panel().queryByText("No saved reviews yet")).toBeNull();
+  test("takes no room when there is nothing saved", () => {
+    renderList({ sessions: [] });
+    expect(document.body.textContent).toBe("");
   });
 
-  test("shows a failed read as an alert rather than as an empty list", () => {
-    renderList({ error: "Failed to load reviews." });
+  // An empty list and a failed one are different claims, so only the first may
+  // disappear.
+  test("shows a failed read as an alert, not as nothing saved", () => {
+    renderList({ sessions: [], error: "Failed to load reviews." });
     expect(state()?.dataset.state).toBe("error");
     expect(state()?.getAttribute("role")).toBe("alert");
     expect(panel().getByText("Failed to load reviews.")).toBeTruthy();
-    expect(panel().queryByText("No saved reviews yet")).toBeNull();
-  });
-
-  test("keeps the neutral empty copy when nothing failed", () => {
-    renderList({ sessions: [] });
-    expect(state()?.dataset.state).toBe("empty");
-    expect(panel().getByText("No saved reviews yet")).toBeTruthy();
-  });
-
-  test("prefers loading over the empty state", () => {
-    renderList({ sessions: [], loading: true });
-    expect(state()?.dataset.state).toBe("loading");
-  });
-
-  test("prefers the error over the empty state", () => {
-    renderList({ sessions: [], error: "Failed to load reviews." });
-    expect(state()?.dataset.state).toBe("error");
   });
 });
 
@@ -108,7 +90,6 @@ describe("SessionList retry", () => {
       <SessionList
         sessions={[]}
         activeSessionId={null}
-        loading={false}
         isGuest={false}
         error="Failed to load reviews."
         onSelect={() => {}}
@@ -150,15 +131,10 @@ describe("SessionList items", () => {
 });
 
 describe("SessionList naming", () => {
-  test("names a pasted clause for the renter, not by its storage id", () => {
+  test("lists a pasted clause by its own words, not by its storage id", () => {
     renderList({ sessions: [session({ sourceName: "pasted-text" })] });
-    expect(panel().getByText("Pasted clause")).toBeTruthy();
+    expect(panel().getByText("Tenant shall pay a security deposit…")).toBeTruthy();
     expect(panel().queryByText("pasted-text")).toBeNull();
-  });
-
-  test("does not draw a '+' that looks like an action but does nothing", () => {
-    renderList({ sessions: [session()] });
-    const header = document.querySelector("#review-history-title")?.parentElement;
-    expect(header?.textContent).not.toContain("+");
+    expect(panel().queryByText("Pasted clause")).toBeNull();
   });
 });

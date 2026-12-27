@@ -9,7 +9,6 @@ import { AnswersSection, DiscussionsSection, PostContent } from "../[id]/compone
 import { Folder } from "../types";
 import { Answer, Discussion, PostDetailData } from "../[id]/types";
 import RemoteDataState from "@/components/ui/RemoteDataState";
-import { countLabel } from "../utils";
 
 type PostDetailSectionProps = {
   postId: string;
@@ -230,7 +229,6 @@ export default function PostDetailSection({
           <RemoteDataState
             kind="error"
             title={error || "Post not found"}
-            description="Choose another thread from the list, or go back to questions."
           />
         </div>
       </section>
@@ -244,11 +242,6 @@ export default function PostDetailSection({
           <ArrowLeft size={14}/>
           Back to questions
         </button>
-        <div className="post-detail-context-meta">
-          {isAdmin && <span className="post-detail-context-chip">Moderation view</span>}
-          <span className="post-detail-context-chip">{countLabel(answers.length, "answer")}</span>
-          <span className="post-detail-context-chip">{countLabel(discussions.length, "discussion")}</span>
-        </div>
       </div>
 
       <PostContent

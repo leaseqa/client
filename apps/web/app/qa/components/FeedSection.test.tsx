@@ -68,9 +68,29 @@ describe("community feed rows", () => {
     expect(urgent.textContent).toContain("Urgent");
     expect(quiet.textContent).not.toContain("Urgent");
   });
+
+  test("do not repeat what the Open / Resolved switch says about all of them", () => {
+    render(<QuestionFeed posts={[post({ isResolved: true })]} folders={folders}/>);
+    expect(screen.getByRole("link").textContent).not.toContain("Resolved");
+  });
 });
 
 describe("feed sections", () => {
+  test("a lone section keeps its title for the outline but does not show it", () => {
+    render(<QuestionFeed posts={[post({})]} folders={folders}/>);
+    expect(screen.getByRole("heading", { name: "Questions 1" }).className).toBe("visually-hidden");
+  });
+
+  test("questions are titled once something else is listed above them", () => {
+    render(
+      <QuestionFeed
+        posts={[post({ _id: "pin", isPinned: true }), post({ _id: "q" })]}
+        folders={folders}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: /Questions/ }).className).toBe("feed-section-title");
+  });
+
   test("a pinned announcement is listed under Pinned only", () => {
     const pinnedAnnouncement = post({ _id: "ann", summary: "AMA on Friday", postType: "announcement", isPinned: true });
     const plainAnnouncement = post({ _id: "upd", summary: "New template", postType: "announcement" });

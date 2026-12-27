@@ -68,14 +68,18 @@ export default function NotificationsMenu({
         {loading ? (
           <div className="notifications-menu-state" aria-live="polite">
             <span className="notifications-menu-spinner" aria-hidden="true"/>
-            Loading notifications…
+            <span className="visually-hidden">Loading notifications…</span>
           </div>
         ) : error ? (
           <div className="notifications-menu-state notifications-menu-state-error">
             <div className="notifications-menu-state-title">{error}</div>
-            <div className="notifications-menu-state-hint">
-              Check your connection and open this menu again.
-            </div>
+            <button
+              type="button"
+              className="remote-data-state-action"
+              onClick={onOpen}
+            >
+              Try again
+            </button>
           </div>
         ) : items.length === 0 ? (
           <div className="notifications-menu-state">
