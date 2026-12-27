@@ -49,4 +49,26 @@ test.describe("auth session", () => {
     await page.reload();
     await expect(page.locator(".account-header-row").getByText(TENANT_EMAIL)).toBeVisible();
   });
+
+  // Both pages send a visitor without a session to sign in. That redirect used
+  // to answer a sign-out too, and won over the way home.
+  for ( const { path, link } of [
+    { path: "/qa", link: "Community" },
+    { path: "/ai-review", link: "Lease review" },
+  ] ) {
+    test(`signing out from ${path} goes home, and coming back asks to sign in`, async ({
+                                                                                          page,
+                                                                                        }) => {
+      await login(page, TENANT_EMAIL, TEST_PASSWORD, path);
+      await expect(page).toHaveURL(new RegExp(`${path}$`));
+
+      await page.getByRole("button", { name: "Open profile menu" }).click();
+      await page.getByRole("button", { name: "Sign out" }).click();
+      await expect(page.getByRole("link", { name: "Review my lease" })).toBeVisible();
+      await expect(page).toHaveURL(/\/$/);
+
+      await page.locator(".site-header").getByRole("link", { name: link, exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`/auth/login\\?next=${encodeURIComponent(path)}$`));
+    });
+  }
 });

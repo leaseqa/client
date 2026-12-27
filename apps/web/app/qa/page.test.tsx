@@ -11,6 +11,8 @@ import * as client from "./client";
 (globalThis as typeof globalThis & { React: typeof React }).React = React;
 
 const replace = vi.fn();
+const guest = { status: "guest", user: null };
+let session = guest;
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace }),
@@ -18,7 +20,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("react-redux", () => ({
-  useSelector: () => ({ status: "guest", user: null }),
+  useSelector: (select: (state: unknown) => unknown) => select({ session }),
 }));
 
 vi.mock("./client", () => ({
@@ -36,6 +38,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  session = guest;
 });
 
 /** The page reads through TanStack Query, so it needs a client in scope. */
@@ -48,6 +51,26 @@ function renderPage() {
   );
   return render(<QAPage/>, { wrapper });
 }
+
+describe("access", () => {
+  test("a signed-out visitor goes to sign in, and back to the same view", () => {
+    session = { status: "unauthenticated", user: null };
+    renderPage();
+
+    expect(replace).toHaveBeenCalledWith("/auth/login?next=%2Fqa%3Fscenario%3Drepairs");
+  });
+
+  test("signing out on the page is left to the sign-out's own destination", async () => {
+    session = { status: "authenticated", user: null };
+    const { rerender } = renderPage();
+    await screen.findByText("No open questions here");
+    session = { status: "unauthenticated", user: null };
+    rerender(<QAPage/>);
+
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toBe("Redirecting…");
+  });
+});
 
 describe("community feed states", () => {
   test("gives guests a login action that returns to the current community view", async () => {

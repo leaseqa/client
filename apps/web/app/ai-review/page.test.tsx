@@ -11,10 +11,13 @@ const history = vi.hoisted(() => ({
   current: { sessions: [] as unknown[], isLoading: true },
 }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+const replace = vi.fn();
+const signedIn = { status: "authenticated", user: { id: "u1" } as object | null };
+let session = signedIn;
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 vi.mock("react-redux", () => ({
-  useSelector: (select: (state: unknown) => unknown) =>
-    select({ session: { status: "authenticated", user: { id: "u1" } } }),
+  useSelector: (select: (state: unknown) => unknown) => select({ session }),
 }));
 vi.mock("./hooks/useRagSessions", () => ({
   useRagSessions: () => ({
@@ -55,6 +58,27 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.clearAllMocks();
+  session = signedIn;
+});
+
+describe("access", () => {
+  test("a signed-out visitor goes to sign in, and back here", () => {
+    session = { status: "unauthenticated", user: null };
+    render(<AIReviewPage/>);
+
+    expect(replace).toHaveBeenCalledWith("/auth/login?next=%2Fai-review");
+  });
+
+  test("signing out on the page is left to the sign-out's own destination", () => {
+    history.current = { sessions: [review], isLoading: false };
+    const { rerender } = render(<AIReviewPage/>);
+    session = { status: "unauthenticated", user: null };
+    rerender(<AIReviewPage/>);
+
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toBe("Redirecting…");
+  });
 });
 
 describe("the workspace while the history loads", () => {
