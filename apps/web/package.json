@@ -29,7 +29,6 @@
     "lucide-react": "^0.577.0",
     "motion": "^12.43.0",
     "next": "^16.4.0",
-    "node-html-parser": "^6.1.13",
     "react": "^19.3.0",
     "react-bootstrap": "^2.10.10",
     "react-dom": "^19.3.0",
